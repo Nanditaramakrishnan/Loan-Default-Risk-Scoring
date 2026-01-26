@@ -1,3 +1,5 @@
+![python](https://img.shields.io/badge/python-3.8+-blue.svg) ![license](https://img.shields.io/badge/license-Academic-green.svg) ![status](https://img.shields.io/badge/status-Active-brightgreen.svg)
+
 # Loan Default Risk Scoring with Model Blending
 
 ## Overview  
