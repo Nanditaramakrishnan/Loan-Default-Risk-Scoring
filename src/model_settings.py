@@ -62,3 +62,13 @@ TREE_STEP = 25            # check the validation AUC every 25 trees
 # --- Measuring -----------------------------------------------------------
 BOOTSTRAP_ROUNDS = 1000
 LEAK_LIMIT = 0.80         # a ROC-AUC above this means: stop and look for leaks
+
+# --- Stage 2: the approval line -------------------------------------------
+# Everything here is chosen on the validation year (2014), never on 2015.
+# ASSUMPTION: the yearly cost of the money still lent out. Not from the data.
+COST_RATES = [0.03, 0.05, 0.07]
+MAIN_COST_RATE = 0.05
+LINE_START = 520          # nobody in 2014 scores below 520, so this approves everyone
+LINE_END = 640
+LINE_STEP = 5
+APPROVAL_LINE = 570       # suggested: approve this many scorecard points or more

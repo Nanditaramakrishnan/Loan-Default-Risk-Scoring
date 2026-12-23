@@ -88,6 +88,26 @@ def for_trees(features):
     return features.astype({name: "category" for name in cfg.CATEGORY_FEATURES})
 
 
+# ---------- Correcting the risk level ----------
+
+def shift_risk(risk, shift):
+    """Move every risk by the same amount in log-odds. The ranking stays the same."""
+    odds = risk / (1 - risk) * np.exp(shift)
+    return odds / (1 + odds)
+
+
+def find_level_shift(risk, actual_bad_rate):
+    """Find the shift that makes the average predicted risk equal the actual bad rate."""
+    low, high = -5.0, 5.0
+    for _ in range(60):  # halve the search range each time
+        middle = (low + high) / 2
+        if shift_risk(risk, middle).mean() < actual_bad_rate:
+            low = middle
+        else:
+            high = middle
+    return middle
+
+
 # ---------- Measuring ----------
 
 def ten_groups(risk, is_bad):
