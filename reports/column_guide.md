@@ -24,7 +24,7 @@ The reasons come from the column names, the values in the data, and general know
 - **`int_rate`**: for the flagged loans, this may not be the original rate.
 - **`funded_amnt`**: known when the loan is issued, but not when the person applies.
 - **`mths_since_last_record`**: 670 zeros were changed to blank, because those people have no public record.
-- **`mths_since_last_delinq`**: 444 zeros look wrong for the same kind of reason, but they have **not** been changed. See the [loan rules](loan_rules.md).
+- **`mths_since_last_delinq`**: 444 zeros were changed to blank, because those people had no late payments in the last 2 years.
 - **`zip_code` and `addr_state`**: where someone lives can stand in for race or income, which raises fair-lending concerns.
 
 ## A. Known when the person applied

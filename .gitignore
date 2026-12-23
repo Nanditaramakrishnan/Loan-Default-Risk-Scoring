@@ -10,6 +10,10 @@ outputs/
 *.duckdb
 *.duckdb.wal
 
+# Saved models
+*.joblib
+*.pkl
+
 # Secrets
 .env
 .env.*

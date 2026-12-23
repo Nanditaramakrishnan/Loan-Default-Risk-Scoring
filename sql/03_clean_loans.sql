@@ -62,7 +62,10 @@ SELECT
     r.fico_range_low::INTEGER                 AS fico_range_low,
     r.fico_range_high::INTEGER                AS fico_range_high,
     r.inq_last_6mths::INTEGER                 AS inq_last_6mths,
-    r.mths_since_last_delinq::INTEGER         AS mths_since_last_delinq,
+    -- A 0 here means "late this month". That contradicts no late payments in the
+    -- last 2 years, so make it blank
+    CASE WHEN r.mths_since_last_delinq::INTEGER = 0 AND r.delinq_2yrs::INTEGER = 0 THEN NULL
+         ELSE r.mths_since_last_delinq::INTEGER END AS mths_since_last_delinq,
     -- A 0 here means "never" when the person has no public record, so make it blank
     CASE WHEN r.mths_since_last_record::INTEGER = 0 AND r.pub_rec::INTEGER = 0 THEN NULL
          ELSE r.mths_since_last_record::INTEGER END AS mths_since_last_record,
@@ -175,6 +178,8 @@ FROM (
            (SELECT abs((SELECT count(*) FROM loans) - count(*)) FROM rule_check WHERE result = 'Kept')
     UNION ALL SELECT 8, 'no zero months since last record without a public record',
            (SELECT count(*) FROM loans WHERE mths_since_last_record = 0 AND pub_rec = 0)
+    UNION ALL SELECT 9, 'no zero months since last late payment without one in 2 years',
+           (SELECT count(*) FROM loans WHERE mths_since_last_delinq = 0 AND delinq_2yrs = 0)
 )
 ORDER BY n;
 
@@ -223,19 +228,16 @@ FROM raw_accepted JOIN rule_check USING (id)
 WHERE result = 'Kept'
 GROUP BY ALL ORDER BY issue_year;
 
--- How many zeros in mths_since_last_record were turned into blanks?
-SELECT 'Zeros made blank' AS title, issue_year, count(*) AS loans
+-- How many contradictory zeros were turned into blanks?
+SELECT 'Zeros made blank' AS title, 'mths_since_last_record' AS column_name, issue_year, count(*) AS loans
 FROM raw_accepted JOIN rule_check USING (id)
 WHERE result = 'Kept' AND mths_since_last_record::DOUBLE = 0 AND pub_rec::DOUBLE = 0
 GROUP BY ALL ORDER BY issue_year;
 
--- Same problem in mths_since_last_delinq? A 0 means "late this month", which
--- cannot be true if there were no late payments in the last 2 years.
--- Only reported here. Nothing is changed.
-SELECT 'Similar problem, NOT changed' AS title, issue_year,
-       count(*) FILTER (mths_since_last_delinq = 0) AS zero,
-       count(*) FILTER (mths_since_last_delinq = 0 AND delinq_2yrs = 0) AS zero_but_none_in_2_years
-FROM loans GROUP BY ALL HAVING zero > 0 ORDER BY issue_year;
+SELECT 'Zeros made blank' AS title, 'mths_since_last_delinq' AS column_name, issue_year, count(*) AS loans
+FROM raw_accepted JOIN rule_check USING (id)
+WHERE result = 'Kept' AND mths_since_last_delinq::DOUBLE = 0 AND delinq_2yrs::DOUBLE = 0
+GROUP BY ALL ORDER BY issue_year;
 
 -- How many loan descriptions carry a later "added on" date?
 SELECT 'Descriptions' AS title, count("desc") AS filled,

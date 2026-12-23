@@ -58,6 +58,7 @@ The rules run in this order. A loan that breaks several rules is counted under t
 | Keep high incomes | They may be real. We will use medians and income bands, which a few extreme values cannot distort |
 | Leave missing values missing | Filling them in would invent information |
 | Turn 0 into missing in `mths_since_last_record` when the person has no public record (670 loans) | There, 0 means "never". Left alone, it would look like a very recent public record |
+| Turn 0 into missing in `mths_since_last_delinq` when there were no late payments in the last 2 years (444 loans) | The two facts contradict each other |
 | Leave out 52 columns that were collected later | They are blank for early loans, and those blanks say nothing about the borrower |
 | Flag loans with `rate_mismatch` = 1 and keep them | The installment is over $1 away from the standard loan formula, so the interest rate may have been changed |
 | Keep Charged Off loans whose principal was repaid as bad | Lending Club recorded them as failed |
@@ -73,7 +74,7 @@ See the [column guide](column_guide.md) for the reason behind every column.
 
 ## Checks
 
-All of these passed: one row per loan in both tables, matching ids in both directions, no group C column in `loans`, no missing `is_bad`, a row count that equals the loans kept by the rules, and no zero in `mths_since_last_record` for people without a public record.
+All of these passed: one row per loan in both tables, matching ids in both directions, no group C column in `loans`, no missing `is_bad`, a row count that equals the loans kept by the rules, and no contradictory zeros left in the two "months since" columns.
 
 ## Results that surprised us
 
@@ -83,11 +84,7 @@ The first three did not change any rule. The last two led to decisions.
 2. **Only 7 of the 29 Charged Off loans with repaid principal are here.** The other 22 were removed by the earlier rules.
 3. **Flagged loans rarely go bad.** Of the 224 loans with `rate_mismatch` = 1, 8 were bad (3.57%), compared with 14.82% for the rest. If the rates were changed after issue, the flag gives away later information, so it should not be a model input.
 4. **Three more columns were collected later.** `mths_since_last_major_derog`, `mths_since_recent_bc_dlq` and `mths_since_recent_revol_delinq` are completely blank before 2012. **Decision:** leave them out.
-5. **Zero sometimes means "never".** In 2007 to 2009, `mths_since_last_record` was 0 for 670 loans that have no public record at all. **Decision:** make them missing.
-
-## Waiting for a decision
-
-`mths_since_last_delinq` has the same problem. It is 0 ("late this month") for 444 loans whose `delinq_2yrs` says there were no late payments in the last 2 years. Of these, 443 were issued in 2007 to 2009 and 1 in 2015. **Nothing has been changed.** Suggested fix: make them missing.
+5. **Zero sometimes means "never".** In 2007 to 2009, `mths_since_last_record` was 0 for 670 loans that have no public record at all. In the same way, `mths_since_last_delinq` was 0 ("late this month") for 444 loans with no late payments in the last 2 years: 443 from 2007 to 2009 and 1 from 2015. **Decision:** make them all missing.
 
 ## Left out for now: columns collected later (52)
 
