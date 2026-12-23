@@ -4,7 +4,7 @@ All 151 columns in the accepted-loans file, sorted by **when the information was
 
 | Group | Meaning | Columns | In the `loans` table? |
 |---|---|---|---|
-| A | Known when the person applied | 80 | 31 yes, 49 left out for now |
+| A | Known when the person applied | 80 | 28 yes, 52 left out for now |
 | B | Set by Lending Club at approval | 7 | Yes |
 | C | Only known after the loan was issued | 42 | **Never** |
 | D | Not useful | 22 | No, except `id` to identify loans |
@@ -23,12 +23,13 @@ The reasons come from the column names, the values in the data, and general know
 - **`rate_mismatch`** (a flag we made): it probably marks loans whose rate was changed *after* issue, so it should not be a model input.
 - **`int_rate`**: for the flagged loans, this may not be the original rate.
 - **`funded_amnt`**: known when the loan is issued, but not when the person applies.
-- **`mths_since_last_major_derog`, `mths_since_recent_bc_dlq`, `mths_since_recent_revol_delinq`**: these are completely blank before 2012, so they were also collected later. They were not among the 49 later-collected columns, because they never become half full. For now they are in the `loans` table.
+- **`mths_since_last_record`**: 670 zeros were changed to blank, because those people have no public record.
+- **`mths_since_last_delinq`**: 444 zeros look wrong for the same kind of reason, but they have **not** been changed. See the [loan rules](loan_rules.md).
 - **`zip_code` and `addr_state`**: where someone lives can stand in for race or income, which raises fair-lending concerns.
 
 ## A. Known when the person applied
 
-### In the `loans` table (31)
+### In the `loans` table (28)
 
 | Column | Reason |
 |---|---|
@@ -56,15 +57,14 @@ The reasons come from the column names, the values in the data, and general know
 | `revol_util` | Share of the card limit being used |
 | `total_acc` | All credit accounts ever held |
 | `collections_12_mths_ex_med` | Debts sent to collectors in the last 12 months |
-| `mths_since_last_major_derog` | Months since the last serious late payment (90+ days) |
 | `acc_now_delinq` | Accounts late right now |
 | `chargeoff_within_12_mths` | Debts written off in the last 12 months |
 | `delinq_amnt` | Amount currently overdue |
-| `mths_since_recent_bc_dlq` | Months since the last late card payment |
-| `mths_since_recent_revol_delinq` | Months since the last late revolving payment |
 | `tax_liens` | Number of tax liens |
 
-### Left out for now, because Lending Club collected them later (49)
+### Left out for now, because Lending Club collected them later (52)
+
+The first 49 were found by the rule in the data quality report.
 
 | Column | Reason |
 |---|---|
@@ -117,6 +117,14 @@ The reasons come from the column names, the values in the data, and general know
 | `total_cu_tl` | Credit union accounts |
 | `il_util` | Share of instalment credit being used |
 | `mths_since_rcnt_il` | Months since the newest instalment account opened |
+
+These 3 are completely blank before 2012. The rule missed them because they never become half full.
+
+| Column | Reason |
+|---|---|
+| `mths_since_last_major_derog` | Months since the last serious late payment (90+ days) |
+| `mths_since_recent_bc_dlq` | Months since the last late card payment |
+| `mths_since_recent_revol_delinq` | Months since the last late revolving payment |
 
 ## B. Set by Lending Club at approval (7)
 

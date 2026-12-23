@@ -57,6 +57,8 @@ The rules run in this order. A loan that breaks several rules is counted under t
 |---|---|
 | Keep high incomes | They may be real. We will use medians and income bands, which a few extreme values cannot distort |
 | Leave missing values missing | Filling them in would invent information |
+| Turn 0 into missing in `mths_since_last_record` when the person has no public record (670 loans) | There, 0 means "never". Left alone, it would look like a very recent public record |
+| Leave out 52 columns that were collected later | They are blank for early loans, and those blanks say nothing about the borrower |
 | Flag loans with `rate_mismatch` = 1 and keep them | The installment is over $1 away from the standard loan formula, so the interest rate may have been changed |
 | Keep Charged Off loans whose principal was repaid as bad | Lending Club recorded them as failed |
 
@@ -64,27 +66,31 @@ The rules run in this order. A loan that breaks several rules is counted under t
 
 Both have 673,314 rows, one per loan, joined by `id`.
 
-- **`loans`** (42 columns): `id`, `issue_year`, `is_bad`, `rate_mismatch`, and the columns from groups A and B.
+- **`loans`** (39 columns): `id`, `issue_year`, `is_bad`, `rate_mismatch`, and the columns from groups A and B.
 - **`loan_outcomes`** (12 columns): `id` plus payments and recoveries, for working out losses. **Never use these as model inputs.**
 
 See the [column guide](column_guide.md) for the reason behind every column.
 
 ## Checks
 
-All of these passed: one row per loan in both tables, matching ids in both directions, no group C column in `loans`, no missing `is_bad`, and a row count that equals the loans kept by the rules.
+All of these passed: one row per loan in both tables, matching ids in both directions, no group C column in `loans`, no missing `is_bad`, a row count that equals the loans kept by the rules, and no zero in `mths_since_last_record` for people without a public record.
 
 ## Results that surprised us
 
-These rules were followed exactly. Nothing was adjusted because of these results.
+The first three did not change any rule. The last two led to decisions.
 
 1. **No Default loans are left.** All 40 were issued after our cut-off years, so in this table "bad" means Charged Off only.
 2. **Only 7 of the 29 Charged Off loans with repaid principal are here.** The other 22 were removed by the earlier rules.
 3. **Flagged loans rarely go bad.** Of the 224 loans with `rate_mismatch` = 1, 8 were bad (3.57%), compared with 14.82% for the rest. If the rates were changed after issue, the flag gives away later information, so it should not be a model input.
-4. **Three more columns were collected later.** `mths_since_last_major_derog`, `mths_since_recent_bc_dlq` and `mths_since_recent_revol_delinq` are completely blank before 2012. They stay in the table until we decide.
-5. **Zero sometimes means "none".** In 2007 to 2009, `mths_since_last_record` is 0 for 670 loans that have no public record at all. There, 0 means "never", not "this month".
+4. **Three more columns were collected later.** `mths_since_last_major_derog`, `mths_since_recent_bc_dlq` and `mths_since_recent_revol_delinq` are completely blank before 2012. **Decision:** leave them out.
+5. **Zero sometimes means "never".** In 2007 to 2009, `mths_since_last_record` was 0 for 670 loans that have no public record at all. **Decision:** make them missing.
 
-## Left out for now: columns collected later (49)
+## Waiting for a decision
+
+`mths_since_last_delinq` has the same problem. It is 0 ("late this month") for 444 loans whose `delinq_2yrs` says there were no late payments in the last 2 years. Of these, 443 were issued in 2007 to 2009 and 1 in 2015. **Nothing has been changed.** Suggested fix: make them missing.
+
+## Left out for now: columns collected later (52)
 
 Lending Club only began collecting these part-way through, so they are blank for early loans.
 
-`pub_rec_bankruptcies`, `acc_open_past_24mths`, `avg_cur_bal`, `bc_open_to_buy`, `bc_util`, `mo_sin_old_il_acct`, `mo_sin_old_rev_tl_op`, `mo_sin_rcnt_rev_tl_op`, `mo_sin_rcnt_tl`, `mort_acc`, `mths_since_recent_bc`, `mths_since_recent_inq`, `num_accts_ever_120_pd`, `num_actv_bc_tl`, `num_actv_rev_tl`, `num_bc_sats`, `num_bc_tl`, `num_il_tl`, `num_op_rev_tl`, `num_rev_accts`, `num_rev_tl_bal_gt_0`, `num_sats`, `num_tl_120dpd_2m`, `num_tl_30dpd`, `num_tl_90g_dpd_24m`, `num_tl_op_past_12m`, `pct_tl_nvr_dlq`, `percent_bc_gt_75`, `tot_coll_amt`, `tot_cur_bal`, `tot_hi_cred_lim`, `total_bal_ex_mort`, `total_bc_limit`, `total_il_high_credit_limit`, `total_rev_hi_lim`, `all_util`, `inq_fi`, `inq_last_12m`, `max_bal_bc`, `open_acc_6m`, `open_act_il`, `open_il_12m`, `open_il_24m`, `open_rv_12m`, `open_rv_24m`, `total_bal_il`, `total_cu_tl`, `il_util`, `mths_since_rcnt_il`
+`pub_rec_bankruptcies`, `acc_open_past_24mths`, `avg_cur_bal`, `bc_open_to_buy`, `bc_util`, `mo_sin_old_il_acct`, `mo_sin_old_rev_tl_op`, `mo_sin_rcnt_rev_tl_op`, `mo_sin_rcnt_tl`, `mort_acc`, `mths_since_recent_bc`, `mths_since_recent_inq`, `num_accts_ever_120_pd`, `num_actv_bc_tl`, `num_actv_rev_tl`, `num_bc_sats`, `num_bc_tl`, `num_il_tl`, `num_op_rev_tl`, `num_rev_accts`, `num_rev_tl_bal_gt_0`, `num_sats`, `num_tl_120dpd_2m`, `num_tl_30dpd`, `num_tl_90g_dpd_24m`, `num_tl_op_past_12m`, `pct_tl_nvr_dlq`, `percent_bc_gt_75`, `tot_coll_amt`, `tot_cur_bal`, `tot_hi_cred_lim`, `total_bal_ex_mort`, `total_bc_limit`, `total_il_high_credit_limit`, `total_rev_hi_lim`, `all_util`, `inq_fi`, `inq_last_12m`, `max_bal_bc`, `open_acc_6m`, `open_act_il`, `open_il_12m`, `open_il_24m`, `open_rv_12m`, `open_rv_24m`, `total_bal_il`, `total_cu_tl`, `il_util`, `mths_since_rcnt_il`, `mths_since_last_major_derog`, `mths_since_recent_bc_dlq`, `mths_since_recent_revol_delinq`

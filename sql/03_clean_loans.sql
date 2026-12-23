@@ -63,19 +63,18 @@ SELECT
     r.fico_range_high::INTEGER                AS fico_range_high,
     r.inq_last_6mths::INTEGER                 AS inq_last_6mths,
     r.mths_since_last_delinq::INTEGER         AS mths_since_last_delinq,
-    r.mths_since_last_record::INTEGER         AS mths_since_last_record,
+    -- A 0 here means "never" when the person has no public record, so make it blank
+    CASE WHEN r.mths_since_last_record::INTEGER = 0 AND r.pub_rec::INTEGER = 0 THEN NULL
+         ELSE r.mths_since_last_record::INTEGER END AS mths_since_last_record,
     r.open_acc::INTEGER                       AS open_acc,
     r.pub_rec::INTEGER                        AS pub_rec,
     r.revol_bal::DOUBLE                       AS revol_bal,
     r.revol_util::DOUBLE                      AS revol_util,
     r.total_acc::INTEGER                      AS total_acc,
     r.collections_12_mths_ex_med::INTEGER     AS collections_12_mths_ex_med,
-    r.mths_since_last_major_derog::INTEGER    AS mths_since_last_major_derog,
     r.acc_now_delinq::INTEGER                 AS acc_now_delinq,
     r.chargeoff_within_12_mths::INTEGER       AS chargeoff_within_12_mths,
     r.delinq_amnt::DOUBLE                     AS delinq_amnt,
-    r.mths_since_recent_bc_dlq::INTEGER       AS mths_since_recent_bc_dlq,
-    r.mths_since_recent_revol_delinq::INTEGER AS mths_since_recent_revol_delinq,
     r.tax_liens::INTEGER                      AS tax_liens,
 
     -- Group B: set by Lending Club at approval
@@ -174,6 +173,8 @@ FROM (
            (SELECT count(*) FROM loans WHERE is_bad IS NULL)
     UNION ALL SELECT 7, 'row count equals the loans kept by the rules',
            (SELECT abs((SELECT count(*) FROM loans) - count(*)) FROM rule_check WHERE result = 'Kept')
+    UNION ALL SELECT 8, 'no zero months since last record without a public record',
+           (SELECT count(*) FROM loans WHERE mths_since_last_record = 0 AND pub_rec = 0)
 )
 ORDER BY n;
 
@@ -212,15 +213,29 @@ SELECT 'By rate_mismatch' AS title, rate_mismatch, count(*) AS total_loans,
        sum(is_bad)::BIGINT AS bad_loans, round(100.0 * avg(is_bad), 2) AS bad_rate_pct
 FROM loans GROUP BY ALL ORDER BY rate_mismatch;
 
--- Percent missing for three "months since" columns that first appear in 2012,
--- and how often mths_since_last_record is 0 in the early years.
-SELECT 'Months-since columns' AS title, issue_year, count(*) AS total_loans,
+-- Three "months since" columns are completely blank before 2012, so they were
+-- collected later. They are left out of loans. Percent missing in the raw data:
+SELECT 'Three extra later columns' AS title, issue_year, count(*) AS total_loans,
        round(100 - 100.0 * count(mths_since_last_major_derog) / count(*), 1)    AS major_derog_missing_pct,
        round(100 - 100.0 * count(mths_since_recent_bc_dlq) / count(*), 1)       AS bc_dlq_missing_pct,
-       round(100 - 100.0 * count(mths_since_recent_revol_delinq) / count(*), 1) AS revol_delinq_missing_pct,
-       count(*) FILTER (mths_since_last_record = 0) AS last_record_is_zero,
-       count(*) FILTER (mths_since_last_record = 0 AND pub_rec = 0) AS zero_but_no_record
-FROM loans GROUP BY ALL ORDER BY issue_year;
+       round(100 - 100.0 * count(mths_since_recent_revol_delinq) / count(*), 1) AS revol_delinq_missing_pct
+FROM raw_accepted JOIN rule_check USING (id)
+WHERE result = 'Kept'
+GROUP BY ALL ORDER BY issue_year;
+
+-- How many zeros in mths_since_last_record were turned into blanks?
+SELECT 'Zeros made blank' AS title, issue_year, count(*) AS loans
+FROM raw_accepted JOIN rule_check USING (id)
+WHERE result = 'Kept' AND mths_since_last_record::DOUBLE = 0 AND pub_rec::DOUBLE = 0
+GROUP BY ALL ORDER BY issue_year;
+
+-- Same problem in mths_since_last_delinq? A 0 means "late this month", which
+-- cannot be true if there were no late payments in the last 2 years.
+-- Only reported here. Nothing is changed.
+SELECT 'Similar problem, NOT changed' AS title, issue_year,
+       count(*) FILTER (mths_since_last_delinq = 0) AS zero,
+       count(*) FILTER (mths_since_last_delinq = 0 AND delinq_2yrs = 0) AS zero_but_none_in_2_years
+FROM loans GROUP BY ALL HAVING zero > 0 ORDER BY issue_year;
 
 -- How many loan descriptions carry a later "added on" date?
 SELECT 'Descriptions' AS title, count("desc") AS filled,
