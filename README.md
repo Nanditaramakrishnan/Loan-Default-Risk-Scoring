@@ -16,6 +16,8 @@ The rule: approve borrowers with 570 points or more. More points means safer. Th
 | Average interest rate, all loans | 12.47% | 11.27% |
 | Bad loans, as a share of all loans | 13.73% | 14.88% |
 
+Totals are rounded, so differences may be off by $0.01M.
+
 ![Profit of the three plans in 2014 and 2015](reports/figures/final_test_profit.png)
 
 **What did not work**
@@ -24,7 +26,7 @@ The rule: approve borrowers with 570 points or more. More points means safer. Th
 - **Risk was guessed too low.** I predicted 13.33% of 2015 loans would go bad, and 14.88% did.
 - **The review team would be overloaded.** Borrowers with 560 to 569 points go to a person. In 2015 that meant 67.8 files a day for a team that can do 50.
 
-**Three numbers are my assumptions, not facts from the data:** the 5% yearly cost of money, 50 files a day, and $50 per file reviewed. The first one matters a lot: at 7% a year, every plan lost money in 2015.
+**Three numbers are my assumptions, not facts from the data:** the 5% yearly cost of money, 50 files a day, and $50 per file reviewed. The first one matters a lot: at 7% a year, every plan lost money in 2015. Even so, my rule beat approving everyone in 2015 at 3%, 5% and 7%.
 
 > **Status:** stage 1 (data, analysis, scorecard) and stage 2 (lending decisions) are finished. Next is a Tableau dashboard.
 
