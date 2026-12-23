@@ -93,3 +93,21 @@ MADE_UP_APPLICANTS = {
     "Applicant C": {"fico_range_low": 670, "annual_inc": 40000, "dti": 22, "inq_last_6mths": 2, "loan_amnt": 12000,
                     "purpose": "debt_consolidation", "home_ownership": "RENT", "emp_years": 3, "total_acc": 12},
 }
+
+# --- Stage 2: the final test on 2015 ---------------------------------------
+# FINAL RULES, fixed before looking at any 2015 profit. Do not change them.
+# Approve 570 points or more, review 560 to 569, decline below 560 (set above).
+# Costs: 5% a year, also 3% and 7% (set above).
+RISK_SHIFT = 0.0550                # risk correction found on the 2014 loans
+# Verdict: "held up" = the gain over approving everyone is clearly above zero, and per
+# loan it is at least this share of the 2014 gain. "Got weaker" = a smaller or unclear
+# gain. "Failed" = no gain at all.
+HELD_UP_SHARE = 0.5
+
+# --- Stage 2: the pricing check --------------------------------------------
+PRICE_YEARS = (2013, 2014)         # find weak groups here, then check them on 2015
+TERM_YEARS = (2010, 2013)          # years with finished 36- and 60-month loans
+SCORE_BANDS = [660, 680, 700, 720, 740]   # credit score bands start here
+DTI_BANDS = [0, 10, 20, 30]               # debt-to-income bands start here
+WEAKEST_GROUPS = 5
+MUCH_LESS = 2.0                    # "much less" = at least $2 less per $100 lent

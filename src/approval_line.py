@@ -23,10 +23,13 @@ ROOT = DATA.parent
 LINES = np.arange(cfg.LINE_START, cfg.LINE_END + 1, cfg.LINE_STEP)
 
 
-def run_sql():
-    """Pass the settings to the SQL file. Return its tables and the loans."""
+def run_sql(year=cfg.VALIDATION_YEAR, loans_only=False):
+    """Pass the settings to the SQL file. Return its tables and the loans.
+
+    loans_only stops after the first statement, which makes one row per loan.
+    """
     with duckdb.connect(DATABASE, read_only=True) as con:
-        for name, value in {"term": cfg.TERM, "choose_year": cfg.VALIDATION_YEAR, "cost_rates": cfg.COST_RATES,
+        for name, value in {"term": cfg.TERM, "choose_year": year, "cost_rates": cfg.COST_RATES,
                             "line_start": cfg.LINE_START, "line_end": cfg.LINE_END,
                             "line_step": cfg.LINE_STEP}.items():
             con.execute(f"SET VARIABLE {name} = {value}")
@@ -36,6 +39,8 @@ def run_sql():
             if statement.type == duckdb.StatementType.SELECT:
                 table = result.df()
                 tables[table["title"].iloc[0]] = table.drop(columns="title")
+            if loans_only:
+                break
         loans = con.execute("SELECT * FROM scored ORDER BY id").df()
     return tables, loans
 
