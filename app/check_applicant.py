@@ -3,6 +3,8 @@ import streamlit as st
 
 from scorecard import CARD, best_points, decide, outside_usual, risk, score
 
+EXAMPLES = CARD["made_up_applicants"]
+EXAMPLE_NAMES = {"Applicant A": "Strong applicant", "Applicant B": "Close case", "Applicant C": "Risky applicant"}
 PURPOSES = {
     "debt_consolidation": "Combine debts", "credit_card": "Pay off credit cards",
     "home_improvement": "Home improvement", "major_purchase": "Major purchase", "car": "Car",
@@ -11,19 +13,33 @@ PURPOSES = {
 }
 HOMES = {"RENT": "Rents", "MORTGAGE": "Has a mortgage", "OWN": "Owns it, no mortgage"}
 YEARS = {None: "Not given", 0: "Less than 1", **{n: str(n) for n in range(1, 10)}, 10: "10 or more"}
-
-# For each fact: a short name, and why it can cost points
-FACTS = {
-    "fico_range_low": ("Credit score", "Lower credit scores are linked to more loans going bad."),
-    "annual_inc": ("Yearly income", "Lower incomes are linked to more loans going bad."),
-    "dti": ("Debt payments, % of income", "Paying more of your income towards debts is linked to more risk."),
-    "inq_last_6mths": ("Recent credit checks", "More credit checks in the last 6 months are linked to more risk."),
-    "loan_to_income": ("Loan ÷ income", "A bigger loan compared with income is linked to more risk."),
-    "purpose": ("Reason for the loan", "Loans for this reason went bad more often than loans for the safest reasons."),
-    "home_ownership": ("Home", "People with a mortgage had fewer loans go bad."),
-    "emp_years": ("Years in job", "A shorter time in the job, or no answer, is linked to slightly more risk."),
-    "total_acc": ("Credit accounts, ever", "Having had fewer credit accounts is linked to slightly more risk."),
+LABELS = {
+    "loan_amnt": "Loan amount", "fico_range_low": "Credit score", "annual_inc": "Yearly income",
+    "dti": "Debt payments", "inq_last_6mths": "Recent credit checks", "loan_to_income": "Loan size",
+    "purpose": "Loan reason", "home_ownership": "Home", "emp_years": "Years in job", "total_acc": "Credit accounts, ever",
 }
+
+APPROVE, REVIEW = CARD["approval_line"], CARD["review_line"]
+LOWEST = CARD["start"]
+HIGHEST = LOWEST + sum(best_points(name) for name in CARD["features"])
+
+STYLE = """<style>
+.stMainBlockContainer { max-width: 1150px; }
+.st-key-notes p, .st-key-demo p { font-size: 0.8rem; }
+/* The short result under the example buttons is only for phones. It stays in view while typing. */
+.st-key-phone_result { display: none; }
+@media (max-width: 640px) {
+  .st-key-phone_result { display: flex; background: white; }
+  div:has(> .st-key-phone_result) { position: sticky; top: 3.75rem; z-index: 10; }
+}
+.bar { position: relative; height: 92px; font-size: 0.8rem; color: #191919; }
+.bar div { position: absolute; white-space: nowrap; }
+.bar .zone { top: 26px; height: 18px; }
+.bar .text { transform: translateX(-50%); }
+.bar .person { top: 0; font-weight: 700; }
+.bar .marker { top: 20px; height: 30px; width: 4px; margin-left: -2px; background: #191919;
+               box-shadow: 0 0 0 2px white; border-radius: 2px; }
+</style>"""
 
 
 def show(name, value):
@@ -31,9 +47,9 @@ def show(name, value):
     if name in ("annual_inc", "loan_amnt"):
         return f"\\${value:,.0f}"
     if name == "dti":
-        return f"{value:g}%"
+        return f"{value:g}% of income"
     if name == "loan_to_income":
-        return f"{value:.2f}"
+        return f"{value:.1%} of income"
     names = {"purpose": PURPOSES, "home_ownership": HOMES, "emp_years": YEARS}.get(name)
     return names[value] if names else f"{value:g}"
 
@@ -44,76 +60,117 @@ def fill_in(applicant):
         st.session_state[name] = value
 
 
-# The page opens with the first made-up applicant
-examples = CARD["made_up_applicants"]
-for name, value in next(iter(examples.values())).items():
+def decision_box(decision, words):
+    """A green, yellow or red box, with an icon."""
+    if decision == "Approve":
+        st.success(words, icon=":material/check_circle:")
+    elif decision == "Review":
+        st.warning(words, icon=":material/person_search:")
+    else:
+        st.error(words, icon=":material/cancel:")
+
+
+def score_bar(total):
+    """Draw the scores as a bar with three zones, and mark this person."""
+    def place(points):
+        return f"{100 * (points - LOWEST) / (HIGHEST - LOWEST):.2f}%"
+
+    zones = [("Decline", LOWEST, REVIEW, "#e58a86"), ("Review", REVIEW, APPROVE, "#f2c14e"),
+             ("Approve", APPROVE, HIGHEST, "#6fbf95")]
+    parts = []
+    for name, start, end, color in zones:
+        width = 100 * (end - start) / (HIGHEST - LOWEST)
+        parts.append(f'<div class="zone" style="left:{place(start)};width:{width:.2f}%;background:{color}"></div>')
+        parts.append(f'<div class="text" style="left:{place((start + end) / 2)};top:70px">{name}</div>')
+    for line in (REVIEW, APPROVE):
+        parts.append(f'<div class="text" style="left:{place(line)};top:50px"><b>{line}</b></div>')
+    parts.append(f'<div style="left:0;top:50px">{LOWEST}</div><div style="right:0;top:50px">{HIGHEST}</div>')
+    parts.append(f'<div class="text person" style="left:clamp(55px, {place(total)}, calc(100% - 55px))">'
+                 f'This person: {total}</div><div class="marker" style="left:{place(total)}"></div>')
+    st.html(f'<div class="bar" role="img" aria-label="Score {total}, on a scale from {LOWEST} to {HIGHEST}. '
+            f'Decline is below {REVIEW}. Approve starts at {APPROVE}.">{"".join(parts)}</div>')
+
+
+# ---------- Work out the result first, so it can be shown in two places ----------
+st.html(STYLE)
+for name, value in EXAMPLES["Applicant A"].items():  # the page opens with the first example
     st.session_state.setdefault(name, value)
-
-st.title("Check an applicant")
-st.warning("**This is a demo, not a real lending decision.** It covers 36-month loans only. "
-           "Please do not enter real personal details. This app does not save what you type.")
-
-st.write("**Start with a made-up person**, then change anything you like:")
-for column, (name, applicant) in zip(st.columns(len(examples)), examples.items()):
-    column.button(name, on_click=fill_in, args=[applicant], width="stretch")
-
-left, right = st.columns(2)
-with left:
-    st.number_input("Loan amount ($)", min_value=1, step=500, key="loan_amnt")
-    st.number_input("Yearly income ($)", min_value=1, step=1000, key="annual_inc")
-    st.number_input("Credit score (FICO)", min_value=300, max_value=850, step=5, key="fico_range_low")
-    st.number_input("Monthly debt payments, as % of monthly income", min_value=0, max_value=100, key="dti",
-                    help="Leave out any mortgage payment and this new loan.")
-with right:
-    st.selectbox("Reason for the loan", PURPOSES, format_func=PURPOSES.get, key="purpose")
-    st.selectbox("Home", HOMES, format_func=HOMES.get, key="home_ownership")
-    st.selectbox("Years in current job", YEARS, format_func=YEARS.get, key="emp_years")
-    st.number_input("Credit checks in the last 6 months", min_value=0, max_value=50, key="inq_last_6mths")
-    st.number_input("Credit accounts, ever", min_value=0, max_value=200, key="total_acc",
-                    help="All cards and loans this person has ever had, open or closed.")
-
-applicant = {name: st.session_state[name] for name in next(iter(examples.values()))}
+applicant = {name: st.session_state[name] for name in EXAMPLES["Applicant A"]}
 facts = {**applicant, "loan_to_income": applicant["loan_amnt"] / applicant["annual_inc"]}
 total, points = score(applicant)
-
-st.header("Result")
-for name in outside_usual(applicant):
-    low, high = CARD["usual_range"][name]
-    label = FACTS[name][0] if name in FACTS else "Loan amount"
-    st.warning(f"**{label}: {show(name, facts[name])} is unusual.** Almost all the loans the scorecard learned from "
-               f"were between {show(name, low)} and {show(name, high)}, so do not trust this result.")
-
-approve, review = CARD["approval_line"], CARD["review_line"]
 decision = decide(total)
-if decision == "Approve":
-    st.success(f"### Approve\n{approve} points or more.")
-elif decision == "Review":
-    st.info(f"### Review\n{review} to {approve - 1} points. A person would look at this file.")
-else:
-    st.error(f"### Decline\nBelow {review} points.")
 
-left, right = st.columns(2)
-left.metric("Total points", total, help="More points means safer.")
-right.metric("Estimated risk of going bad", f"{risk(total):.1%}")
-st.caption("The risk is corrected using 2014 loans. In the 2015 test, more loans went bad than this method expected, "
-           "so the true risk may be higher.")
+st.title("Check an applicant")
+with st.container(key="demo"):
+    st.caption(":material/info: **This is a demo, not a real lending decision.** It covers 36-month loans only. "
+               "Please do not enter real personal details. This app does not save what you type.")
 
-st.subheader("Main reasons for losing points")
-lost = {name: best_points(name) - points[name] for name in points}
-reasons = [name for name in sorted(lost, key=lost.get, reverse=True) if lost[name] > 0][:3]
-if reasons:
-    for name in reasons:
-        label, why = FACTS[name]
-        st.markdown(f"- **{label} ({show(name, facts[name])}): {lost[name]} below the best possible.** {why}")
-else:
-    st.write("None. This person has the most points possible.")
+inputs, result = st.columns(2, gap="large")
 
-st.subheader("Points for each fact")
-rows = [f"| {FACTS[name][0]} | {show(name, facts[name])} | +{points[name]} | +{best_points(name)} |" for name in points]
-st.markdown("\n".join([
-    "| Fact | Answer | Points | Best possible |", "|---|---|---|---|",
-    f"| Everyone starts with | | {CARD['start']} | {CARD['start']} |", *rows,
-    f"| **Total** | | **{total}** | **{CARD['start'] + sum(best_points(name) for name in points)}** |",
-]))
-st.caption("These are links found in past loans, not proven causes. The scorecard learned only from people "
-           "Lending Club had already approved, and its fairness has not been tested.")
+# ---------- Left on a computer, first on a phone: the inputs ----------
+with inputs:
+    st.write("**Start with a made-up person**, then change anything you like:")
+    with st.container(horizontal=True, gap="small"):
+        for name, example in EXAMPLES.items():
+            # Highlighted only while every box still holds this example's values
+            st.button(EXAMPLE_NAMES[name], key=name, on_click=fill_in, args=[example],
+                      type="primary" if applicant == example else "secondary")
+    with st.container(key="phone_result"):
+        unusual = "  \nUnusual value: do not trust this result." if outside_usual(applicant) else ""
+        decision_box(decision, f"**{decision}: {total} points**{unusual}")
+
+    left, right = st.columns(2)
+    with left:
+        st.number_input("Loan amount ($)", min_value=1, step=500, key="loan_amnt")
+        st.number_input("Yearly income ($)", min_value=1, step=1000, key="annual_inc")
+        st.number_input("Credit score (FICO)", min_value=300, max_value=850, step=5, key="fico_range_low")
+        st.number_input("Debt payments, % of income", min_value=0, max_value=100, key="dti",
+                        help="Monthly debt payments as a share of monthly income. "
+                             "Leave out any mortgage payment and this new loan.")
+        st.number_input("Credit accounts, ever", min_value=0, max_value=200, key="total_acc",
+                        help="All cards and loans this person has ever had, open or closed.")
+    with right:
+        st.selectbox("Reason for the loan", PURPOSES, format_func=PURPOSES.get, key="purpose")
+        st.selectbox("Home", HOMES, format_func=HOMES.get, key="home_ownership")
+        st.selectbox("Years in current job", YEARS, format_func=YEARS.get, key="emp_years")
+        st.number_input("Credit checks, last 6 months", min_value=0, max_value=50, key="inq_last_6mths")
+
+# ---------- Right on a computer, below on a phone: the result ----------
+with result:
+    rules = {"Approve": f"{APPROVE} points or more.",
+             "Review": f"{REVIEW} to {APPROVE - 1} points. A person would look at this file.",
+             "Decline": f"Below {REVIEW} points."}
+    decision_box(decision, f"**{decision}: {total} points**  \n{rules[decision]}")
+    score_bar(total)
+
+    for name in outside_usual(applicant):
+        low, high = CARD["usual_range"][name]
+        st.warning(f"**{LABELS[name]}: {show(name, facts[name])} is unusual.** Almost all the loans the scorecard "
+                   f"learned from were between {show(name, low)} and {show(name, high)}, so do not trust this result.",
+                   icon=":material/warning:")
+
+    number, sentence = st.columns([2, 3], vertical_alignment="center")
+    number.metric("Estimated risk", f"{risk(total):.1%}")
+    sentence.write(f"About **{100 * risk(total):.0f} in 100** people with this score did not pay it all back. "
+                   "This is an estimate.")
+
+    st.subheader("Where points were lost" if decision == "Approve" else "Main reasons")
+    lost = {name: best_points(name) - points[name] for name in points}
+    reasons = [name for name in sorted(lost, key=lost.get, reverse=True) if lost[name] > 0][:3]
+    st.markdown("\n".join(f"- {LABELS[name]}: {show(name, facts[name])} (**−{lost[name]} points**)" for name in reasons)
+                or "Nowhere. This person has the most points possible.")
+
+    with st.expander("See how the score was added up"):
+        rows = [f"| {LABELS[name]} | {show(name, facts[name])} | +{points[name]} | +{best_points(name)} |"
+                for name in points]
+        st.markdown("\n".join([
+            "| Fact | Answer | Points | Best possible |", "|---|---|---|---|",
+            f"| Everyone starts with | | {LOWEST} | {LOWEST} |", *rows,
+            f"| **Total** | | **{total}** | **{HIGHEST}** |",
+        ]))
+
+    with st.container(key="notes"):
+        st.caption("Points lost are compared with the best possible answer. These are links found in past loans, not "
+                   "proven causes. In the 2015 test, more loans went bad than expected, so the true risk may be higher. "
+                   "The scorecard learned only from people Lending Club had already approved, and its fairness has not "
+                   "been tested.")
