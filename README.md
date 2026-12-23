@@ -1,4 +1,4 @@
-![python](https://img.shields.io/badge/python-3.8+-blue.svg) ![license](https://img.shields.io/badge/license-Academic-green.svg) ![status](https://img.shields.io/badge/status-Active-brightgreen.svg)
+![python](https://img.shields.io/badge/python-3.11+-blue.svg) ![license](https://img.shields.io/badge/license-Academic-green.svg) ![status](https://img.shields.io/badge/status-Active-brightgreen.svg)
 
 # Loan Default Risk Scoring with Model Blending
 
@@ -19,7 +19,7 @@ Loan Default Risk Scoring with Model Blending is a loan eligibility prediction p
 
 - **Advanced feature engineering**:  
   - Interaction features (age-income interaction, loan to employment-length ratio, income to age, loan-to-income ratio).
-  - Domain-inspired ratios (debt-to-income, interest-to-income, income-to-credit-history, loan per year employed).
+  - Domain-inspired ratios (debt-to-income, interest-to-income, income-to-credit-history).
   - Non-linear transformations (squared age, log-transformed income and loan amounts) and discrete binning for age, income, and loan size to capture non-linear risk bands.
 
 - **Robust preprocessing pipeline**:  
@@ -127,7 +127,7 @@ This step highlights which engineered ratios and interaction terms have the grea
 
 The project relies on a standard Python data-science stack:
 
-- `python` (3.x)  
+- `python` (3.11 or newer)  
 - `numpy`  
 - `pandas`  
 - `scikit-learn`  

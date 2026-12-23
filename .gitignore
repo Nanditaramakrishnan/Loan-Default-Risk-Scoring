@@ -1,0 +1,24 @@
+# Data: never commit datasets, exports or predictions
+data/
+outputs/
+*.csv
+*.tsv
+*.xlsx
+*.parquet
+*.zip
+*.duckdb
+*.duckdb.wal
+
+# Secrets
+.env
+.env.*
+
+# Python environments and caches
+.venv/
+venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# Mac system files
+.DS_Store

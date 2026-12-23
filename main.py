@@ -9,7 +9,7 @@ from sklearn.model_selection import StratifiedKFold
 from sklearn.base import clone
 from sklearn.metrics import roc_auc_score
 from sklearn.impute import SimpleImputer
-from sklearn.preprocessing import StandardScaler, OneHotEncoder
+from sklearn.preprocessing import StandardScaler, OneHotEncoder, KBinsDiscretizer
 from sklearn.compose import ColumnTransformer
 from sklearn.pipeline import Pipeline
 from sklearn.ensemble import RandomForestClassifier, GradientBoostingClassifier
@@ -35,15 +35,10 @@ except ImportError:
     LGB_AVAILABLE = False
 
 # ---------------------------
-# Load Data
+# Feature Engineering
 # ---------------------------
-train_data = pd.read_csv("data/train.csv")
-test_data = pd.read_csv("data/test.csv")
-
-# ---------------------------
-# Enhanced Preprocessing Function
-# ---------------------------
-def preprocess_enhanced(X):
+def add_features(X):
+    """Add new columns. Each row uses only its own values, so nothing can leak."""
     X = X.copy()
     
     # Original features
@@ -58,12 +53,11 @@ def preprocess_enhanced(X):
     X['loan_amnt_to_income_ratio'] = X['loan_amnt'] / (X['person_income'] + 1)
     X['emp_length_to_age_ratio'] = X['person_emp_length'] / (X['person_age'] + 1)
     X['interest_to_income_ratio'] = X['loan_int_rate'] / (X['person_income'] + 1)
-    X['loan_per_year_employed'] = X['loan_amnt'] / (X['person_emp_length'] + 1)
     X['income_credit_ratio'] = X['person_income'] / (X['cb_person_cred_hist_length'] + 1)
     
     # Create risk flag
     risk_condition = ((X['cb_person_default_on_file'] == 'Y') & 
-                     (X['loan_grade'].isin(['C', 'D', 'E', 'F'])))
+                     (X['loan_grade'].isin(['C', 'D', 'E', 'F', 'G'])))
     X['risk_interaction'] = risk_condition.astype(int) * X['loan_int_rate']
     
     # Polynomial features
@@ -71,36 +65,44 @@ def preprocess_enhanced(X):
     X['person_income_log'] = np.log1p(np.abs(X['person_income']))
     X['loan_amnt_log'] = np.log1p(X['loan_amnt'])
     
-    # Binning features
-    X['age_bin'] = pd.cut(X['person_age'], bins=5, labels=False)
-    X['income_bin'] = pd.cut(X['person_income'], bins=5, labels=False)
-    X['loan_amnt_bin'] = pd.cut(X['loan_amnt'], bins=5, labels=False)
-    
-    categorical_cols = ['person_home_ownership', 'loan_intent', 'loan_grade', 'cb_person_default_on_file']
-    numerical_cols = [col for col in X.columns if col not in categorical_cols + ['id', 'loan_status'] and X[col].dtype in ['int64', 'float64']]
+    return X
 
-    # Transformers
+# ---------------------------
+# Preprocessing
+# ---------------------------
+def build_preprocessor(X):
+    """Create the (not yet fitted) preprocessing step.
+
+    Fit it on training rows only, then use it to transform validation and test
+    rows, so every applicant is measured on the same scale.
+    """
+    categorical_cols = ['person_home_ownership', 'loan_intent', 'loan_grade', 'cb_person_default_on_file']
+    binned_cols = ['person_age', 'person_income', 'loan_amnt']
+    numerical_cols = [col for col in X.columns if col not in categorical_cols and X[col].dtype in ['int64', 'float64']]
+
     numerical_transformer = Pipeline(steps=[
         ('imputer', SimpleImputer(strategy='median')),
         ('scaler', StandardScaler())
     ])
-    
+
+    # Five equal-width bands, with band edges learned from the training rows
+    binning_transformer = Pipeline(steps=[
+        ('imputer', SimpleImputer(strategy='median')),
+        ('bins', KBinsDiscretizer(n_bins=5, encode='ordinal', strategy='uniform')),
+        ('scaler', StandardScaler())
+    ])
+
     categorical_transformer = Pipeline(steps=[
         ('imputer', SimpleImputer(strategy='most_frequent')),
         ('onehot', OneHotEncoder(handle_unknown='ignore', sparse_output=False))
     ])
 
-    preprocessor = ColumnTransformer(
+    return ColumnTransformer(
         transformers=[
             ('num', numerical_transformer, numerical_cols),
+            ('bin', binning_transformer, binned_cols),
             ('cat', categorical_transformer, categorical_cols)
-        ])
-
-    X_transformed = preprocessor.fit_transform(X)
-    cat_col_names = preprocessor.named_transformers_['cat']['onehot'].get_feature_names_out(categorical_cols)
-    all_col_names = numerical_cols + list(cat_col_names)
-
-    return pd.DataFrame(X_transformed, columns=all_col_names), preprocessor
+        ]).set_output(transform='pandas')
 
 # ---------------------------
 # Enhanced Down-sampling
@@ -136,6 +138,14 @@ def balanced_sampling(X, y, method='downsample', random_state=42):
     
     return X_balanced.reset_index(drop=True), y_balanced.reset_index(drop=True)
 
+def undo_balancing(p, default_rate):
+    """Turn scores from a 50/50 balanced model back into realistic default risks.
+
+    Balancing makes defaults look far more common than they are. This rescales
+    the odds to the true default rate. The ranking of applicants is unchanged.
+    """
+    return p * default_rate / (p * default_rate + (1 - p) * (1 - default_rate))
+
 # ---------------------------
 # Enhanced Models
 # ---------------------------
@@ -155,8 +165,7 @@ log_reg_model = LogisticRegression(
     solver='liblinear',
     class_weight='balanced',
     random_state=42,
-    C=0.1,
-    penalty='l2'
+    C=0.1
 )
 
 mlp_model = MLPClassifier(
@@ -216,11 +225,17 @@ def cross_validate_enhanced(X, y, test_data, n_splits=5, n_bags=2, model_name='r
     for fold, (train_index, valid_index) in enumerate(kfold.split(X, y)):
         print(f"\n--- Fold {fold+1} ---")
         
+        y_train = y[train_index]
+        y_val = y[valid_index]
+        default_rate = y_train.mean()
+
+        # Learn scaling, medians and bands from this fold's training rows only
+        preprocessor = build_preprocessor(X)
+        X_train = preprocessor.fit_transform(X.iloc[train_index])
+        X_val = preprocessor.transform(X.iloc[valid_index])
+        X_test = preprocessor.transform(test_data)
+
         for i in range(n_bags):
-            X_train = X.iloc[train_index]
-            y_train = y[train_index]
-            X_val = X.iloc[valid_index]
-            y_val = y[valid_index]
 
             sampling_method = 'downsample' if i % 2 == 0 else 'upsample'
             X_train_bal, y_train_bal = balanced_sampling(X_train, y_train, method=sampling_method, random_state=10 * fold + i)
@@ -242,13 +257,13 @@ def cross_validate_enhanced(X, y, test_data, n_splits=5, n_bags=2, model_name='r
 
             try:
                 m.fit(X_train_bal, y_train_bal)
-                y_pred = m.predict_proba(X_val)[:, 1]
+                y_pred = undo_balancing(m.predict_proba(X_val)[:, 1], default_rate)
                 score = roc_auc_score(y_val, y_pred)
                 print(f"Fold {fold+1}, bag {i+1}, {model_name}: ROC-AUC={score:.5f}")
                 scores.append(score)
 
                 oof_preds[valid_index] += y_pred / n_bags
-                test_preds += m.predict_proba(test_data)[:, 1] / (kfold.get_n_splits() * n_bags)
+                test_preds += undo_balancing(m.predict_proba(X_test)[:, 1], default_rate) / (kfold.get_n_splits() * n_bags)
             except Exception as e:
                 print(f"Error in {model_name}, fold {fold+1}, bag {i+1}: {str(e)}")
                 continue
@@ -317,13 +332,17 @@ def analyze_feature_importance(X, y, top_n=20):
 # Main Execution
 # ---------------------------
 def main():
-    print("Preprocessing data...")
-    X, preprocessor = preprocess_enhanced(train_data.drop(columns=['id', 'loan_status']))
+    print("Loading data...")
+    train_data = pd.read_csv("data/train.csv")
+    test_data = pd.read_csv("data/test.csv")
+
+    print("Creating features...")
+    X = add_features(train_data.drop(columns=['id', 'loan_status']))
     y = train_data['loan_status'].values
-    test_data_proc, _ = preprocess_enhanced(test_data.drop(columns=['id']))
+    X_test = add_features(test_data.drop(columns=['id']))
     
     print("\nAnalyzing feature importance...")
-    important_features = analyze_feature_importance(X, y)
+    important_features = analyze_feature_importance(build_preprocessor(X).fit_transform(X), y)
     
     models = ['rf', 'logreg', 'gb']
     
@@ -347,7 +366,7 @@ def main():
         print(f"{'='*50}")
         
         oof_pred, test_pred, score = cross_validate_enhanced(
-            X, y, test_data_proc, 
+            X, y, X_test, 
             n_splits=5, n_bags=2,
             model_name=model_name
         )
