@@ -14,9 +14,10 @@ outputs/
 *.joblib
 *.pkl
 
-# Secrets
+# Secrets: the Gemini key lives in app/.streamlit/secrets.toml
 .env
 .env.*
+secrets.toml
 
 # Python environments and caches
 .venv/

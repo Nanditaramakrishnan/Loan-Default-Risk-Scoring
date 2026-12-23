@@ -1,6 +1,13 @@
 """Page 2: type in some facts and see the points, the risk and the decision. Nothing is saved."""
-import streamlit as st
+from datetime import date
+from html import escape
 
+import streamlit as st
+from streamlit.errors import StreamlitSecretNotFoundError
+
+import letter
+import letter_settings as limits
+from letter_checker import check
 from scorecard import CARD, best_points, decide, outside_usual, risk, score
 
 EXAMPLES = CARD["made_up_applicants"]
@@ -32,6 +39,7 @@ STYLE = """<style>
   .st-key-phone_result { display: flex; background: white; }
   div:has(> .st-key-phone_result) { position: sticky; top: 3.75rem; z-index: 10; }
 }
+.letter { white-space: pre-wrap; line-height: 1.6; }
 .bar { position: relative; height: 92px; font-size: 0.8rem; color: #191919; }
 .bar div { position: absolute; white-space: nowrap; }
 .bar .zone { top: 26px; height: 18px; }
@@ -89,6 +97,29 @@ def score_bar(total):
                  f'This person: {total}</div><div class="marker" style="left:{place(total)}"></div>')
     st.html(f'<div class="bar" role="img" aria-label="Score {total}, on a scale from {LOWEST} to {HIGHEST}. '
             f'Decline is below {REVIEW}. Approve starts at {APPROVE}.">{"".join(parts)}</div>')
+
+
+@st.cache_resource
+def letters_today():
+    """Counts the AI letters for all visitors together. It stores only a date and a number."""
+    return {"date": None, "count": 0}
+
+
+def get_letter(reasons):
+    """Return a letter and, if it is not from the AI, the reason why. Keeps to the limits."""
+    try:
+        key = st.secrets.get(limits.KEY_NAME, "")
+    except StreamlitSecretNotFoundError:
+        key = ""
+    today, mine = letters_today(), st.session_state.get("my_letters", 0)
+    if today["date"] != date.today():
+        today.update(date=date.today(), count=0)
+    if mine >= limits.LETTERS_PER_VISIT or today["count"] >= limits.LETTERS_PER_DAY:
+        return letter.template(reasons), "The limit for AI letters has been reached."
+    if key and key != limits.PLACEHOLDER:
+        st.session_state["my_letters"] = mine + 1
+        today["count"] += 1
+    return letter.write_letter(key, reasons)
 
 
 # ---------- Work out the result first, so it can be shown in two places ----------
@@ -160,6 +191,14 @@ with result:
     st.markdown("\n".join(f"- {LABELS[name]}: {show(name, facts[name])} (**−{lost[name]} points**)" for name in reasons)
                 or "Nowhere. This person has the most points possible.")
 
+    if decision == "Decline":
+        if st.button("Write the decline letter", icon=":material/edit_document:", key="write"):
+            with st.spinner("Writing and checking the letter..."):
+                text, why_template = get_letter(reasons)
+            st.session_state["letter"] = {"for": applicant, "text": text, "why_template": why_template}
+            st.toast("Your letter is ready below.", icon=":material/arrow_downward:")
+        st.caption("The AI (Google Gemini) sees only the decision and general reasons, never the values you typed.")
+
     with st.expander("See how the score was added up"):
         rows = [f"| {LABELS[name]} | {show(name, facts[name])} | +{points[name]} | +{best_points(name)} |"
                 for name in points]
@@ -174,3 +213,23 @@ with result:
                    "proven causes. In the 2015 test, more loans went bad than expected, so the true risk may be higher. "
                    "The scorecard learned only from people Lending Club had already approved, and its fairness has not "
                    "been tested.")
+
+# ---------- The decline letter, across the page. It disappears if any value changes ----------
+saved = st.session_state.get("letter")
+if decision == "Decline" and saved and saved["for"] == applicant:
+    st.header("The decline letter")
+    page, checked = st.columns([3, 2], gap="large")
+    with page:
+        if saved["why_template"]:
+            st.info(f"{saved['why_template']} This letter was made from a template, not by AI.", icon=":material/info:")
+            st.caption("Sample letter made from a template. Not a legal notice.")
+        else:
+            st.caption("Sample letter written by AI. Not a legal notice.")
+        with st.container(border=True):
+            st.html(f'<div class="letter">{escape(saved["text"])}</div>')
+    with checked:
+        if not check(saved["text"], reasons):
+            st.success("**Checked: the reasons match the score**", icon=":material/verified:")
+        st.markdown("The real reasons, chosen by the scorecard:\n" + "\n".join(f"- {LABELS[name]}" for name in reasons))
+        st.caption("Code checks each letter for missing or extra reasons, personal traits and made-up numbers. "
+                   "It works from word lists, so it can miss things.")
