@@ -20,6 +20,10 @@ Totals are rounded, so differences may be off by $0.01M.
 
 ![Profit of the three plans in 2014 and 2015](reports/figures/final_test_profit.png)
 
+**Try it yourself: [open the live dashboard on Tableau Public](https://public.tableau.com/app/profile/nandita.ramakrishnan/viz/Loanapprovaldashboard_17979994470270/Loanapprovaldashboard).** Move the slider to change the lowest score that gets approved, and see how profit, the bad rate and the share of people approved change.
+
+[![Dashboard with the approval line slider, a results table, profit by approval line, and bad rate by grade](reports/figures/dashboard.png)](https://public.tableau.com/app/profile/nandita.ramakrishnan/viz/Loanapprovaldashboard_17979994470270/Loanapprovaldashboard)
+
 **What did not work**
 
 - **The lead over Lending Club's grade disappeared.** My rule was $4.12M ahead in 2014. In 2015 the two were about equal.
@@ -28,7 +32,7 @@ Totals are rounded, so differences may be off by $0.01M.
 
 **Three numbers are my assumptions, not facts from the data:** the 5% yearly cost of money, 50 files a day, and $50 per file reviewed. The first one matters a lot: at 7% a year, every plan lost money in 2015. Even so, my rule beat approving everyone in 2015 at 3%, 5% and 7%.
 
-> **Status:** stage 1 (data, analysis, scorecard) and stage 2 (lending decisions) are finished. Next is a Tableau dashboard.
+> **Status:** stages 1 to 3 are finished: stage 1 (data, analysis, scorecard), stage 2 (lending decisions) and stage 3 (Tableau dashboard).
 
 ## What else I found
 
@@ -60,7 +64,11 @@ I chose the scorecard because anyone can add up its points by hand, and a lender
 
 ## What comes next
 
-A Tableau dashboard that shows the approval line, the three groups and the 2015 test.
+These are not built yet:
+
+- **A fairness check:** does the rule treat some groups of people worse than others?
+- **A recession stress test:** what happens to profit if many more loans go bad?
+- **A counteroffer:** could a declined person be offered a smaller loan instead?
 
 ## Run it yourself
 
@@ -96,6 +104,7 @@ You need Python 3.12 or newer, and a free Kaggle account for the data.
    python src/final_test.py                           # test the rules on 2015, once only
    python src/pricing_check.py
    python src/run_sql.py sql/07_recoveries_check.sql
+   python src/export_for_tableau.py                   # stage 3: small files for the dashboard
    ```
 
 ## Folder guide
@@ -105,6 +114,7 @@ You need Python 3.12 or newer, and a free Kaggle account for the data.
 | `sql/` | Data checks, cleaning rules and analysis, numbered in order |
 | `src/` | Python scripts. Every setting is in `model_settings.py` |
 | `reports/` | [Data quality](reports/data_quality.md), [loan rules](reports/loan_rules.md), [column guide](reports/column_guide.md), [exploration](reports/exploration.md), [model](reports/model_report.md), [money per loan](reports/money_per_loan.md), [approval line](reports/approval_line.md), [review group](reports/review_group.md), [final test](reports/final_test.md) and [pricing](reports/pricing_check.md) reports, plus charts |
+| `dashboard/` | The [answer key](dashboard/answer_key.md) for checking the dashboard. The export script also saves its two small data files here, which are never committed |
 | `data/` | The raw files and database. Never committed |
 | `notebooks/` | Empty for now |
 
