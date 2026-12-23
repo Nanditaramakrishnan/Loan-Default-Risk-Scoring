@@ -81,7 +81,7 @@ def draw_chart(before, after):
             ax.bar(spot, profit, width=0.24, color=color, label=name if x == 0 else None)
             ax.annotate(f"{'-' if profit < 0 else ''}\\${abs(profit):.1f}M", (spot, profit), ha="center",
                         va="bottom" if profit >= 0 else "top", xytext=(0, 4 if profit >= 0 else -4),
-                        textcoords="offset points")
+                        textcoords="offset points", bbox={"color": "white", "pad": 1})
     ax.axhline(0, color=grey, linewidth=1)
     ax.margins(y=0.12)
     ax.set_xticks([0, 1], [f"{cfg.VALIDATION_YEAR} (used to choose the line)", f"{cfg.TEST_YEAR} (final test)"])
@@ -91,7 +91,7 @@ def draw_chart(before, after):
     ax.spines[["top", "right", "left", "bottom"]].set_visible(False)
     ax.tick_params(length=0)
     ax.set_axisbelow(True)
-    title = {"held up": "The 570 line also beat approving everyone in 2015",
+    title = {"held up": "The 570 line beat approving everyone again, but profit fell sharply",
              "got weaker": "The 570 line's gain got weaker in 2015",
              "failed": "The 570 line did not beat approving everyone in 2015"}[verdict(before, after)]
     fig.text(0.02, 0.965, title, fontsize=14, fontweight="bold", va="top")
