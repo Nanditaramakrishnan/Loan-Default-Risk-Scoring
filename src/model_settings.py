@@ -111,3 +111,9 @@ SCORE_BANDS = [660, 680, 700, 720, 740]   # credit score bands start here
 DTI_BANDS = [0, 10, 20, 30]               # debt-to-income bands start here
 WEAKEST_GROUPS = 5
 MUCH_LESS = 2.0                    # "much less" = at least $2 less per $100 lent
+
+# --- Stage 3: files for Tableau --------------------------------------------
+# These only shape the dashboard files. They change no rule and no result.
+DASHBOARD_YEARS = [2014, 2015]
+LOWEST_SCORE_ROW = 539             # scores of 539 or less share one row, as some have a single loan
+ANSWER_KEY_LINES = [540, 570, 600]
