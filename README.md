@@ -1,52 +1,64 @@
 # Credit Decision Toolkit
 
-**Which borrowers fail to repay their loans, and could a lender have seen it coming?** This project answers that with real Lending Club data. It is written for credit managers who decide which loans to approve and at what price.
+**Which loans should a lender approve, and at what price?** I built a simple points-based scorecard and an approval rule on real Lending Club data, then tested the rule once on loans from a later year.
 
-I checked 2.26 million loans with SQL, studied the 673,314 that could be judged fairly, and built a points-based risk scorecard in Python.
+## Main result
 
-> **Status:** stage 1 (data checks, analysis and scorecard) is finished. Stage 2 (turning scores into lending decisions) has not started.
+**On 2015 loans, my rule made $7.97M more than approving everyone. But overall profit almost vanished,** as interest rates fell while more loans went bad.
 
-## Three main findings
+The rule: approve borrowers with 570 points or more. More points means safer. The table covers 36-month loans, and assumes money costs the lender 5% a year.
 
-A "bad" loan is one that was charged off. Overall, 14.81% of the loans went bad.
+| Total profit after costs | 2014 (used to choose the rule) | 2015 (final test) |
+|---|---|---|
+| Approve everyone | $48.83M | -$0.95M |
+| **My rule: 570 points or more** | **$49.85M** | **$7.03M** |
+| Lending Club's own grade, same share approved | $45.73M | $7.25M |
+| Average interest rate, all loans | 12.47% | 11.27% |
+| Bad loans, as a share of all loans | 13.73% | 14.88% |
 
-1. **The same grade is riskier on a longer loan.** Among 2013 loans with grade C, 15.30% went bad over 36 months and 21.61% over 60 months. A lender should set prices by grade *and* loan length.
-2. **Income shows risk that the grade misses.** Within the same grade, borrowers earning under $50k went bad more often than those earning $100k or more. The average gap was 4.65 percentage points on 36-month loans and 10.93 on 60-month loans.
-3. **Risk rose while prices fell.** From 2013 to 2015, the bad rate on 36-month loans rose from 12.33% to 14.88%, while the average interest rate fell from 13.37% to 11.27%. The mix of grades does not explain it.
+![Profit of the three plans in 2014 and 2015](reports/figures/final_test_profit.png)
 
-![Bad rate by income band](reports/figures/bad_rate_by_income.png)
+**What did not work**
 
-These are links, not proven causes. Details: [exploration report](reports/exploration.md).
+- **The lead over Lending Club's grade disappeared.** My rule was $4.12M ahead in 2014. In 2015 the two were about equal.
+- **Risk was guessed too low.** I predicted 13.33% of 2015 loans would go bad, and 14.88% did.
+- **The review team would be overloaded.** Borrowers with 560 to 569 points go to a person. In 2015 that meant 67.8 files a day for a team that can do 50.
 
-## Could a model beat Lending Club's own grade?
+**Three numbers are my assumptions, not facts from the data:** the 5% yearly cost of money, 50 files a day, and $50 per file reviewed. The first one matters a lot: at 7% a year, every plan lost money in 2015.
 
-**No. Neither of my models beat the grade on ROC-AUC.** I trained on 36-month loans from 2007 to 2013, made choices using 2014, and tested on 282,787 loans from 2015.
+> **Status:** stage 1 (data, analysis, scorecard) and stage 2 (lending decisions) are finished. Next is a Tableau dashboard.
 
-| Model | ROC-AUC (95% range) | PR-AUC (no skill = 0.1488) | Bad loans found in the riskiest 20% |
-|---|---|---|---|
-| Lending Club's grade | **0.6675** (0.6649 to 0.6702) | 0.2308 | **35.41%** |
-| My scorecard | 0.6487 (0.6460 to 0.6514) | 0.2294 | 33.25% |
-| Complex model (gradient boosting) | 0.6621 (0.6594 to 0.6648) | **0.2414** | 34.70% |
+## What else I found
 
-ROC-AUC shows how well a model ranks risk: 0.5 is guessing and 1 is perfect.
+I checked 2.26 million loans with SQL and studied the 673,314 that could be judged fairly. These are links, not proven causes.
 
-![Comparison of the three models](reports/figures/model_comparison.png)
+- **Some borrowers pay too little for their risk.** Two groups stood out in 2013-2014 and lost a lot in 2015: grade F borrowers combining debts, and grade E borrowers whose debt payments take 20% to 29% of income. ([Pricing check](reports/pricing_check.md))
+- **The same grade is riskier on a longer loan.** In 2013, 15.30% of grade C loans went bad over 36 months and 21.61% over 60 months. Overall, though, 60-month loans from 2010-2013 charged enough to cover their extra risk.
+- **Income shows risk that the grade misses.** Within the same grade, people earning under $50k went bad more often than those earning $100k or more. ([Exploration](reports/exploration.md))
 
-**Why I still chose the scorecard:** it uses nine facts about the borrower and the loan, and anyone can add up the points by hand. A lender must be able to explain why it declines someone. The complex model improved ROC-AUC by only 0.0134 over the scorecard. The grade stays as the benchmark. Details and the full points table: [model report](reports/model_report.md).
+## Did a model beat Lending Club's grade?
+
+**No, not at ranking risk.** I trained on 2007-2013 loans, made choices using 2014, and tested on 282,787 loans from 2015.
+
+| Model | ROC-AUC on 2015 loans (0.5 = guessing, 1 = perfect) |
+|---|---|
+| Lending Club's grade | **0.6675** |
+| Complex model (gradient boosting) | 0.6621 |
+| My scorecard | 0.6487 |
+
+I chose the scorecard because anyone can add up its points by hand, and a lender must be able to explain why it declines someone. ([Model report](reports/model_report.md))
 
 ## Limits
 
-- **Approved borrowers only.** The data cannot say how rejected applicants would have repaid.
-- **Predicted risk is too low for 2015.** The scorecard expected 12.73% to go bad, and 14.88% did.
+- **Approved borrowers only.** "Decline" means Lending Club approved them, but my rule would not. The data cannot say how rejected applicants would have repaid.
+- **2015 was not fully unseen.** I knew its bad rates from stage 1, but not its profits.
+- **Recoveries for 2015 loans may be incomplete,** so their losses may be slightly overstated.
 - **The timing is kinder than real life.** Not all the 2013 loans would have finished by the time 2015 loans were being scored.
-- **The test year was not fully unseen.** I had already explored 2015 loans before building the models, although the models never learned from them.
 - **Fairness has not been tested.** Income and home ownership can affect some groups of people more than others.
 
-## What comes next (not built yet)
+## What comes next
 
-1. Correct the scorecard's risk level, using 2014 loans only.
-2. Turn scores into approve, review or decline decisions, and estimate the money gained or lost.
-3. Build a Tableau dashboard.
+A Tableau dashboard that shows the approval line, the three groups and the 2015 test.
 
 ## Run it yourself
 
@@ -76,6 +88,12 @@ You need Python 3.12 or newer, and a free Kaggle account for the data.
    python src/build_model.py                          # train, and choose using 2014
    python src/score_test_year.py                      # score 2015, once only
    python src/evaluate_models.py
+   python src/run_sql.py sql/05_money_per_loan.sql    # stage 2 starts here
+   python src/approval_line.py                        # runs sql/06, 2014 only
+   python src/review_group.py
+   python src/final_test.py                           # test the rules on 2015, once only
+   python src/pricing_check.py
+   python src/run_sql.py sql/07_recoveries_check.sql
    ```
 
 ## Folder guide
@@ -83,8 +101,8 @@ You need Python 3.12 or newer, and a free Kaggle account for the data.
 | Folder | What is in it |
 |---|---|
 | `sql/` | Data checks, cleaning rules and analysis, numbered in order |
-| `src/` | Python scripts. Every model choice is in `model_settings.py` |
-| `reports/` | [Data quality](reports/data_quality.md), [loan rules](reports/loan_rules.md), [column guide](reports/column_guide.md), [exploration](reports/exploration.md) and [model](reports/model_report.md) reports, plus charts |
+| `src/` | Python scripts. Every setting is in `model_settings.py` |
+| `reports/` | [Data quality](reports/data_quality.md), [loan rules](reports/loan_rules.md), [column guide](reports/column_guide.md), [exploration](reports/exploration.md), [model](reports/model_report.md), [money per loan](reports/money_per_loan.md), [approval line](reports/approval_line.md), [review group](reports/review_group.md), [final test](reports/final_test.md) and [pricing](reports/pricing_check.md) reports, plus charts |
 | `data/` | The raw files and database. Never committed |
 | `notebooks/` | Empty for now |
 
