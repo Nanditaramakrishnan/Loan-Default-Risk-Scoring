@@ -4,6 +4,7 @@ from pathlib import Path
 from streamlit.testing.v1 import AppTest
 
 from check_applicant import HOMES, PURPOSES
+from home import PROFITS
 from scorecard import CARD
 
 FOLDER = Path(__file__).parent
@@ -17,6 +18,14 @@ def open_page(name):
 
 # The menu and the home page
 assert "Which loans" in open_page("streamlit_app.py").title[0].value
+
+# The numbers in the chart are the ones in the report
+report = (FOLDER.parent / "reports" / "final_test.md").read_text()
+rows = {"Approve everyone": "Approve everyone", "My 570 rule": "570 line", "Lending Club's grade": "Grade line, same share"}
+for plan, years in PROFITS.items():
+    numbers = " | ".join(f"{'-' if profit < 0 else ''}${abs(profit):.2f}M" for profit in years.values())
+    assert f"| 5% (main case) | {rows[plan]} | {numbers} |" in report.replace("**", ""), plan
+print("The chart matches reports/final_test.md")
 
 # The three buttons
 page = open_page("check_applicant.py")
