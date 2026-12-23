@@ -1,0 +1,218 @@
+{
+  "start": 516,
+  "features": {
+    "fico_range_low": {
+      "missing": 10,
+      "other": 10,
+      "edges": [
+        675.0,
+        700.0,
+        730.0,
+        765.0
+      ],
+      "points": [
+        0,
+        7,
+        16,
+        26,
+        39
+      ]
+    },
+    "annual_inc": {
+      "missing": 6,
+      "other": 6,
+      "edges": [
+        37000.0,
+        51000.0,
+        62000.0,
+        76000.0
+      ],
+      "points": [
+        0,
+        4,
+        6,
+        8,
+        13
+      ]
+    },
+    "dti": {
+      "missing": 6,
+      "other": 6,
+      "edges": [
+        8.0,
+        14.0,
+        19.0,
+        26.0
+      ],
+      "points": [
+        10,
+        8,
+        6,
+        3,
+        0
+      ]
+    },
+    "inq_last_6mths": {
+      "missing": 12,
+      "other": 12,
+      "edges": [
+        1.0,
+        2.0,
+        3.0
+      ],
+      "points": [
+        17,
+        10,
+        4,
+        0
+      ]
+    },
+    "loan_to_income": {
+      "missing": 8,
+      "other": 8,
+      "edges": [
+        0.16,
+        0.25,
+        0.27,
+        0.33
+      ],
+      "points": [
+        12,
+        8,
+        5,
+        3,
+        0
+      ]
+    },
+    "purpose": {
+      "missing": 20,
+      "other": 20,
+      "points": {
+        "car": 29,
+        "major_purchase": 29,
+        "credit_card": 25,
+        "home_improvement": 25,
+        "wedding": 25,
+        "house": 19,
+        "debt_consolidation": 19,
+        "vacation": 13,
+        "medical": 13,
+        "moving": 13,
+        "other": 13,
+        "small_business": 0
+      }
+    },
+    "home_ownership": {
+      "missing": 2,
+      "other": 2,
+      "points": {
+        "MORTGAGE": 4,
+        "OWN": 1,
+        "RENT": 0
+      }
+    },
+    "emp_years": {
+      "missing": 0,
+      "other": 8,
+      "edges": [
+        1.0,
+        8.0,
+        10.0
+      ],
+      "points": [
+        7,
+        8,
+        8,
+        9
+      ]
+    },
+    "total_acc": {
+      "missing": 3,
+      "other": 3,
+      "edges": [
+        10.0,
+        15.0,
+        18.0,
+        26.0
+      ],
+      "points": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ]
+    }
+  },
+  "approval_line": 570,
+  "review_line": 560,
+  "base_points": 600,
+  "base_odds": 10,
+  "points_to_double_odds": 20,
+  "risk_shift": 0.055,
+  "usual_range": {
+    "fico_range_low": [
+      660.0,
+      825.0
+    ],
+    "annual_inc": [
+      10000.0,
+      500000.0
+    ],
+    "dti": [
+      0.0,
+      34.8
+    ],
+    "inq_last_6mths": [
+      0.0,
+      6.0
+    ],
+    "loan_to_income": [
+      0.0121,
+      0.5207
+    ],
+    "total_acc": [
+      3.0,
+      63.0
+    ],
+    "loan_amnt": [
+      1000.0,
+      35000.0
+    ]
+  },
+  "made_up_applicants": {
+    "Applicant A": {
+      "fico_range_low": 720,
+      "annual_inc": 70000,
+      "dti": 15,
+      "inq_last_6mths": 0,
+      "loan_amnt": 10000,
+      "purpose": "credit_card",
+      "home_ownership": "MORTGAGE",
+      "emp_years": 10,
+      "total_acc": 22
+    },
+    "Applicant B": {
+      "fico_range_low": 680,
+      "annual_inc": 45000,
+      "dti": 20,
+      "inq_last_6mths": 2,
+      "loan_amnt": 14000,
+      "purpose": "debt_consolidation",
+      "home_ownership": "RENT",
+      "emp_years": 5,
+      "total_acc": 16
+    },
+    "Applicant C": {
+      "fico_range_low": 670,
+      "annual_inc": 40000,
+      "dti": 22,
+      "inq_last_6mths": 2,
+      "loan_amnt": 12000,
+      "purpose": "debt_consolidation",
+      "home_ownership": "RENT",
+      "emp_years": 3,
+      "total_acc": 12
+    }
+  }
+}
