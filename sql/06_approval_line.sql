@@ -12,7 +12,7 @@
 -- Setup: one row per loan, with its profit from step 1 and the money still lent out.
 CREATE OR REPLACE TEMP TABLE scored AS
 SELECT
-    l.id, l.grade, l.is_bad, l.funded_amnt, l.int_rate, o.total_rec_int,
+    l.id, l.issue_d, l.grade, l.is_bad, l.funded_amnt, l.int_rate, o.total_rec_int,
     s.scorecard_points AS points, s.scorecard_risk,
     o.total_pymnt - o.collection_recovery_fee - l.funded_amnt AS net_profit,
 

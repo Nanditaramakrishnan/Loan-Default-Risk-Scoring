@@ -72,3 +72,24 @@ LINE_START = 520          # nobody in 2014 scores below 520, so this approves ev
 LINE_END = 640
 LINE_STEP = 5
 APPROVAL_LINE = 570       # suggested: approve this many scorecard points or more
+
+# --- Stage 2: the review group ---------------------------------------------
+# Below the first score: decline. From the first score up to (not including) the
+# second: a person reviews the file. From the second score up: approve.
+WORKING_DAYS = 250                 # ASSUMPTION: working days in a year
+FILES_PER_DAY = 50                 # ASSUMPTION: files the team can review in a day
+REVIEW_GROUPS = {25: (566, 570), 50: (560, 570), 100: (560, 575)}  # files a day: scores
+REVIEW_OPTIONS = [(565, 570), (570, 575), (560, 570), (565, 572), (565, 575), (560, 575), (565, 580), (560, 580)]
+REVIEW_COSTS = [25, 50, 100]       # ASSUMPTION: dollars per file
+MAIN_REVIEW_COST = 50
+WRONG_DECLINES = [0.0, 0.10]       # ASSUMPTION: share of good loans reviewers wrongly decline
+
+# MADE-UP applicants, to show how a decision is made. They are not real people.
+MADE_UP_APPLICANTS = {
+    "Applicant A": {"fico_range_low": 720, "annual_inc": 70000, "dti": 15, "inq_last_6mths": 0, "loan_amnt": 10000,
+                    "purpose": "credit_card", "home_ownership": "MORTGAGE", "emp_years": 10, "total_acc": 22},
+    "Applicant B": {"fico_range_low": 680, "annual_inc": 45000, "dti": 20, "inq_last_6mths": 2, "loan_amnt": 14000,
+                    "purpose": "debt_consolidation", "home_ownership": "RENT", "emp_years": 5, "total_acc": 16},
+    "Applicant C": {"fico_range_low": 670, "annual_inc": 40000, "dti": 22, "inq_last_6mths": 2, "loan_amnt": 12000,
+                    "purpose": "debt_consolidation", "home_ownership": "RENT", "emp_years": 3, "total_acc": 12},
+}
