@@ -13,8 +13,9 @@ STYLE = """<style>
 .stMainBlockContainer { padding-top: 1rem; }
 .st-key-simple { margin-top: -0.4rem; }
 .st-key-simple p { font-size: 0.8rem; line-height: 1.4; }
-.ends { margin-top: -0.75rem; display: flex; justify-content: space-between; font-size: 0.9rem; color: #5c6470; }
-.profit b { display: block; font-size: 2.5rem; line-height: 1.15; font-weight: 700; color: #191919; }
+.key { font-size: 0.78rem !important; column-gap: 0.7rem !important; }
+.ends { margin-top: -1rem; display: flex; justify-content: space-between; font-size: 0.9rem; color: #5c6470; }
+.profit b { margin-right: 0.5rem; font-size: 2.5rem; line-height: 1.15; font-weight: 700; color: #191919; }
 .profit span { font-size: 0.95rem; color: #5c6470; }
 .tags { display: flex; flex-wrap: wrap; gap: 0.4rem; }
 .tags span { padding: 0.2rem 0.6rem; border-radius: 1rem; font-size: 0.85rem; background: #eceff2; color: #191919; }
@@ -44,7 +45,9 @@ def profit_chart(line):
 
 st.html(STYLE)
 locked = st.session_state.get("rule")
-step_top(2, "How strict should you be?", "Move the slider and watch what happens to the people and the profit.")
+practice = "This is your practice year: real loans from 2014." + ("" if locked else " Try as many rules as you like.")
+step_top(2, "How strict should you be?",
+         f"{practice}  \nMove the slider and watch what happens to the people and the profit.")
 if st.session_state.get("seen_2015") and not locked:
     st.warning("You have now seen the 2015 results, so another try is not a fair test.")
 
@@ -81,4 +84,4 @@ if main_button("See the test" if locked else "Lock my rule and test it"):
 with st.expander("See profit for every line"):
     st.altair_chart(profit_chart(line), width="stretch")
     st.caption(f"With your line, {now['people']:,} people get a yes, and {now['bad_share']:.2%} of their loans go bad.")
-st.caption("Based on real 36-month loans from 2014. The 100 people are rounded. Profit is an estimate.")
+st.caption("36-month loans only. The 100 people are rounded. Profit is an estimate.")

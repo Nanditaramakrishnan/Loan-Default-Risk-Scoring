@@ -60,6 +60,7 @@ def step(name, **state):
 
 
 # Step 2: every place on the slider shows its own numbers, and nothing gives away the test or Nandita's rule
+UNSEEN = "This is the real test: new loans from 2015 that you haven't seen."
 NOT_FAIR = "You have now seen the 2015 results, so another try is not a fair test."
 page = step("make_rule.py")
 slider = page.slider(key="line")
@@ -75,6 +76,7 @@ for line in rules.LINES:
     for part in (f"{now['people']:,}", f"{now['bad_share']:.2%}", rules.money(now["profit"]), *tags,
                  rules.practice_sentence(line), rules.out_of_100_sentence(line), rules.change_in_words(line)):
         assert part in said, (line, part)
+    assert "This is your practice year: real loans from 2014. Try as many rules as you like." in said
     assert "2015" not in said and "570" not in said.replace("162,570", "") and "Nandita" not in said
 assert rules.out_of_100_sentence(570) == "Out of 100 people, 92 get a yes. 12 of them don't pay it all back."
 assert NOT_FAIR in words_on(step("make_rule.py", seen_2015=True))
@@ -90,7 +92,10 @@ for line in rules.LINES:
     assert ("the same rule as Nandita" in said) == (line == 570)
     assert rules.look_back(line) in said
     assert NOT_FAIR not in said and not page.slider and page.session_state["seen_2015"]
-assert NOT_FAIR in words_on(step("results_2015.py", rule={"line": 600, "fair": False}))
+    assert UNSEEN in said
+second = words_on(step("results_2015.py", rule={"line": 600, "fair": False}))
+assert NOT_FAIR in second and UNSEEN not in second  # never say "you haven't seen" when they have
+assert "as many rules" not in words_on(step("make_rule.py", rule={"line": 600, "fair": True}))
 page = step("results_2015.py")  # opened without a rule: no results
 assert "2015" not in words_on(page) and page.button(key="next").label == "Make a rule"
 

@@ -58,7 +58,8 @@ else:
     plans = {f"Your rule:|{line} or more": test, "No rule:|yes to everyone": results(TEST),
              f"Nandita's rule:|{NANDITAS_LINE} or more": results(TEST, NANDITAS_LINE)}
 
-step_top(3, "Did your rule work?", "We tried your rule on new people, who got loans in 2015.")
+step_top(3, "Did your rule work?", "This is the real test: new loans from 2015 that you haven't seen." if rule["fair"]
+         else "This is the test year: loans from 2015.")  # on a second try, they have seen them
 if not rule["fair"]:
     st.warning("You have now seen the 2015 results, so another try is not a fair test.")
 st.html(f'''<div class="years"><div><span>Practice: 2014</span><b>{money(practice["profit"])}</b><span>your profit</span></div>
