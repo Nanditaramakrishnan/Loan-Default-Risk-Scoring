@@ -212,8 +212,8 @@ if number == 1 or said:
         if not reasons:
             st.write("Nowhere. This person has the most points possible.")
     with chance:
-        st.markdown(f"**Estimated risk: {risk(total):.1%}**  \nAbout **{100 * risk(total):.0f} in 100** people with "
-                    "this score did not pay it all back.")
+        st.markdown(f"**Estimated risk: {risk(total):.1%}**  \nWe estimate that about "
+                    f"**{100 * risk(total):.0f} in 100** people with this score don't pay it all back.")
 
     if decision == "Decline":
         decline_letter()

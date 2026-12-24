@@ -88,6 +88,7 @@ for line in rules.LINES:
                  rules.money(rules.results("2014", line)["profit"]), rules.why_sentence(line), rules.why_profit_fell(line)):
         assert part in said, (line, part)
     assert ("the same rule as Nandita" in said) == (line == 570)
+    assert rules.look_back(line) in said
     assert NOT_FAIR not in said and not page.slider and page.session_state["seen_2015"]
 assert NOT_FAIR in words_on(step("results_2015.py", rule={"line": 600, "fair": False}))
 page = step("results_2015.py")  # opened without a rule: no results
@@ -97,6 +98,15 @@ assert "2015" not in words_on(page) and page.button(key="next").label == "Make a
 for mine, nanditas, expected in [(5, 7, "worse than Nandita's rule, by $2.00 million."), (-1, 7, "worse than Nandita's rule, by $8.00 million."),
                                  (9, 7, "better than Nandita's rule, by $2.00 million."), (7.05, 7, "about the same as Nandita's rule.")]:
     assert rules.against_nandita(mine * 1e6, nanditas * 1e6).endswith(expected)
+
+# The look back at 2014 fits each case
+flipped = "The best rule one year may not be the best the next."
+assert rules.look_back(590) == f"In 2014, 570 made more: $49.85 million against your $34.58 million. {flipped}"
+assert [line for line in rules.LINES if flipped in rules.look_back(line)] == [575, 580, 585, 590, 595, 600, 605]
+assert rules.look_back(540) == "In 2014, 570 also made more: $49.85 million against your $48.84 million."
+assert rules.look_back(565) == "In 2014, the two rules made about the same: $49.85 million."
+assert rules.look_back(570) == ""
+assert [line for line in rules.LINES if rules.change_in_words(line).startswith("About the same")] == [540, 545, 550]
 
 # Four kinds of rule get four kinds of reason. "More loans went bad" is said only where it is true
 for line, start in [(540, "Your rule said yes to almost everyone"), (570, "Your rule turned away the riskiest people"),

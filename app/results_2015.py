@@ -4,10 +4,11 @@ import pandas as pd
 import streamlit as st
 
 from layout import ACCENT, DASHBOARD, GITHUB, GRAY, INK, main_button, step_top
-from rules import (NANDITAS_LINE, PRACTICE, TEST, against_nandita, money, results, why_profit_fell,
+from rules import (NANDITAS_LINE, PRACTICE, TEST, against_nandita, look_back, money, results, why_profit_fell,
                    why_sentence)
 
 STYLE = """<style>
+[data-testid="stElementToolbar"] { display: none; }  /* the small chart tools */
 .years { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
 .years div { padding: 0.75rem 1rem; border: 1px solid #d3d8de; border-radius: 0.5rem; }
 .years .test { border: 2px solid #257de0; }
@@ -68,7 +69,8 @@ st.caption(why_profit_fell(line))
 if same_rule:
     st.info(f"**You chose {line} too, the same rule as Nandita.** So you share one bar.")
 else:
-    st.info(f"**{against_nandita(test['profit'], results(TEST, NANDITAS_LINE)['profit'])}**".replace("$", "\\$"))
+    compared = against_nandita(test["profit"], results(TEST, NANDITAS_LINE)["profit"])
+    st.info(f"**{compared}**  \n{look_back(line)}".replace("$", "\\$"))
 st.caption("Total profit on 2015 loans")
 st.altair_chart(bar_chart(plans), width="stretch")
 st.caption(f"Nandita built this project. She chose {NANDITAS_LINE} using 2014 loans only.")

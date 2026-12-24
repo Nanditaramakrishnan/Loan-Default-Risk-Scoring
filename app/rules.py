@@ -82,6 +82,8 @@ def out_of_100_sentence(line):
 def change_in_words(line):
     """How the profit differs from saying yes to everyone, in 2014."""
     change = results(PRACTICE, line)["profit"] - results(PRACTICE)["profit"]
+    if abs(change) < ABOUT_THE_SAME:
+        return "About the same as saying yes to everyone"
     return f"{money(abs(change))} {'more' if change > 0 else 'less'} than saying yes to everyone"
 
 
@@ -111,6 +113,24 @@ def against_nandita(mine, nanditas):
     if abs(mine - nanditas) < ABOUT_THE_SAME:
         return "Your rule did about the same as Nandita's rule."
     return f"Your rule did {'better' if mine > nanditas else 'worse'} than Nandita's rule, by {in_words(mine - nanditas)}."
+
+
+def look_back(line):
+    """How the same two rules compared in 2014, or nothing if both are the same rule."""
+    if line == NANDITAS_LINE:
+        return ""
+    (mine_before, hers_before), (mine_after, hers_after) = (
+        (results(year, line)["profit"], results(year, NANDITAS_LINE)["profit"]) for year in (PRACTICE, TEST))
+    if abs(mine_before - hers_before) < ABOUT_THE_SAME:
+        return f"In 2014, the two rules made about the same: {in_words(hers_before)}."
+    if mine_before > hers_before:
+        return f"In 2014, your rule made more: {in_words(mine_before)} against {in_words(hers_before)}."
+    amounts = f"{in_words(hers_before)} against your {in_words(mine_before)}"
+    if mine_after - hers_after >= ABOUT_THE_SAME:
+        return (f"In 2014, {NANDITAS_LINE} made more: {amounts}. "
+                "The best rule one year may not be the best the next.")
+    also = "also " if hers_after - mine_after >= ABOUT_THE_SAME else ""
+    return f"In 2014, {NANDITAS_LINE} {also}made more: {amounts}."
 
 
 def why_profit_fell(line):

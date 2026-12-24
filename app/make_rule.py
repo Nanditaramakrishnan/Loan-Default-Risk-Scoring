@@ -10,8 +10,11 @@ from rules import (LINES, PRACTICE, change_in_words, money, out_of_100, out_of_1
 from scorecard import score
 
 STYLE = """<style>
+.stMainBlockContainer { padding-top: 1rem; }
+.st-key-simple { margin-top: -0.4rem; }
+.st-key-simple p { font-size: 0.8rem; line-height: 1.4; }
 .ends { margin-top: -0.75rem; display: flex; justify-content: space-between; font-size: 0.9rem; color: #5c6470; }
-.profit b { display: block; font-size: 2.75rem; line-height: 1.15; font-weight: 700; color: #191919; }
+.profit b { display: block; font-size: 2.5rem; line-height: 1.15; font-weight: 700; color: #191919; }
 .profit span { font-size: 0.95rem; color: #5c6470; }
 .tags { display: flex; flex-wrap: wrap; gap: 0.4rem; }
 .tags span { padding: 0.2rem 0.6rem; border-radius: 1rem; font-size: 0.85rem; background: #eceff2; color: #191919; }
@@ -41,7 +44,7 @@ def profit_chart(line):
 
 st.html(STYLE)
 locked = st.session_state.get("rule")
-step_top(2, "How strict should you be?", "Choose the lowest score that gets a yes.")
+step_top(2, "How strict should you be?", "Move the slider and watch what happens to the people and the profit.")
 if st.session_state.get("seen_2015") and not locked:
     st.warning("You have now seen the 2015 results, so another try is not a fair test.")
 
@@ -66,6 +69,8 @@ with result:
     answers = ["yes" if score(client)[0] >= line else "no" for client in CLIENTS]
     st.html('<div class="tags">' + "".join(f'<span class="{answer}">Client {number}: {answer}</span>'
                                            for number, answer in enumerate(answers, 1)) + "</div>")
+    with st.container(key="simple"):
+        st.caption("To keep it simple, everyone here gets a yes or a no. In real life, a person would check close cases.")
     st.info(practice_sentence(line))
 
 if main_button("See the test" if locked else "Lock my rule and test it"):
