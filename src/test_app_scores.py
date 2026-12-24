@@ -2,7 +2,8 @@
 
 Run:  python src/test_app_scores.py
 
-Only scores are compared here. It does not look at which loans went bad.
+It compares scores. It also checks one sentence in Step 3: that interest rates fell from 2014 to 2015
+for every line on the slider.
 """
 import sys
 
@@ -10,10 +11,11 @@ import joblib
 import numpy as np
 
 import model_settings as cfg
-from approval_line import ROOT
+from approval_line import ROOT, run_sql
 from model_tools import MODEL_FILE, add_up_points, load_loans, points_to_risk, shift_risk
 
 sys.path.insert(0, str(ROOT / "app"))
+import rules  # noqa: E402
 import scorecard as app  # noqa: E402  (the website's own scoring code)
 
 EXPECTED = {"Applicant A": (616, "Approve"), "Applicant B": (566, "Review"), "Applicant C": (558, "Decline")}
@@ -44,7 +46,12 @@ def main():
     lines = {559: "Decline", 560: "Review", 569: "Review", 570: "Approve"}
     same_lines = all(app.decide(total) == decision for total, decision in lines.items())
     print(f"Decisions change at the right scores: {same_lines}")
-    if different or not (same_risk and same_examples and same_lines):
+
+    before, after = (run_sql(int(year), loans_only=True)[1] for year in (rules.PRACTICE, rules.TEST))
+    rates_fell = all(after.loc[after["points"] >= line, "int_rate"].mean()
+                     < before.loc[before["points"] >= line, "int_rate"].mean() for line in [0, *rules.LINES])
+    print(f"Average interest rate fell for every line: {rates_fell}")
+    if different or not (same_risk and same_examples and same_lines and rates_fell):
         sys.exit("FAILED: the website does not match the original scorecard.")
     print("ALL PASSED")
 

@@ -7,9 +7,10 @@ from streamlit.testing.v1 import AppTest
 import letter
 import letter_settings as limits
 import rules
-from check_applicant import EXAMPLES, HOMES, PURPOSES
 from about import PROFITS
-from scorecard import CARD, risk
+from check_applicant import HOMES, PURPOSES
+from clients import CLIENTS
+from scorecard import CARD, risk, score
 
 FOLDER = Path(__file__).parent
 
@@ -21,10 +22,11 @@ def open_page(name):
 
 
 # The home page: the question, both buttons, and an answer that never says "wrong"
-HEADLINE = "162,570 people want a loan. About 1 in 7 won't pay it all back. Who would you say yes to?"
+HEADLINE = "1 in 7 people won't pay their loan back in full. Would you lend to this person?"
 for word in ("yes", "no"):
     page = open_page("streamlit_app.py")
     assert page.title[0].value == HEADLINE
+    assert page.button(key="yes").proto.type == page.button(key="no").proto.type  # they must look equal
     page.button(key=word).click().run()
     said = " ".join(text.value for text in page.markdown)
     assert f"You said {word}." in said and "too close to call" in said and "credit score" in said
@@ -65,9 +67,16 @@ assert (slider.min, slider.max, slider.step, slider.value) == (540, 640, 5, 540)
 for line in rules.LINES:
     page.slider(key="line").set_value(line).run()
     now, said = rules.results("2014", line), words_on(page)
-    for part in (f"{now['people']:,}", f"{now['bad_share']:.1%}", rules.money(now["profit"]), rules.practice_sentence(line)):
+    hundred = rules.out_of_100(line)
+    assert sum(hundred) == 100 and min(hundred) >= 0
+    exact = [now["people"] - now["bad"], now["bad"], 162570 - now["people"]]
+    assert all(abs(shown - 100 * count / 162570) < 1 for shown, count in zip(hundred, exact)), line
+    tags = [f"Client {n}: {'yes' if points >= line else 'no'}" for n, points in enumerate((566, 616, 558), 1)]
+    for part in (f"{now['people']:,}", f"{now['bad_share']:.2%}", rules.money(now["profit"]), *tags,
+                 rules.practice_sentence(line), rules.out_of_100_sentence(line), rules.change_in_words(line)):
         assert part in said, (line, part)
-    assert "2015" not in said and "570" not in said and "Nandita" not in said
+    assert "2015" not in said and "570" not in said.replace("162,570", "") and "Nandita" not in said
+assert rules.out_of_100_sentence(570) == "Out of 100 people, 92 get a yes. 12 of them don't pay it all back."
 assert NOT_FAIR in words_on(step("make_rule.py", seen_2015=True))
 assert step("make_rule.py", rule={"line": 600, "fair": True}).slider(key="locked_line").disabled
 
@@ -75,31 +84,35 @@ assert step("make_rule.py", rule={"line": 600, "fair": True}).slider(key="locked
 for line in rules.LINES:
     page = step("results_2015.py", rule={"line": line, "fair": True})
     now, said = rules.results("2015", line), words_on(page)
-    for part in (f"{now['people']:,}", f"{now['bad_share']:.2%}", rules.money(now["profit"]), "2014 was practice. 2015 was the test."):
+    for part in (f"{now['people']:,}", f"{now['bad_share']:.2%}", rules.money(now["profit"]),
+                 rules.money(rules.results("2014", line)["profit"]), rules.why_sentence(line), rules.why_profit_fell(line)):
         assert part in said, (line, part)
+    assert ("the same rule as Nandita" in said) == (line == 570)
     assert NOT_FAIR not in said and not page.slider and page.session_state["seen_2015"]
 assert NOT_FAIR in words_on(step("results_2015.py", rule={"line": 600, "fair": False}))
 page = step("results_2015.py")  # opened without a rule: no results
 assert "2015" not in words_on(page) and page.button(key="next").label == "Make a rule"
 
-# Ties, losses and wins, with made-up profits in millions
-for mine, everyone, nanditas, same, expected in [
-    (5, -1, 5, True, "made $5.00 million, more than saying yes to everyone. You picked the same rule as Nandita."),
-    (5, -1, 5.05, False, "more than saying yes to everyone but about the same as Nandita's rule."),
-    (6, -1, 5, False, "more than saying yes to everyone and more than Nandita's rule."),
-    (2, 4, 5, False, "less than saying yes to everyone and less than Nandita's rule."),
-    (-1, -1.05, 5, False, "lost $1.00 million, about the same as saying yes to everyone."),
-    (-1, -2, 5, False, "lost $1.00 million, a smaller loss than saying yes to everyone."),
-    (-2, -1, 5, False, "lost $2.00 million, a worse result than saying yes to everyone."),
-]:
-    sentence = rules.test_sentence(mine * 1e6, everyone * 1e6, nanditas * 1e6, same)
-    assert sentence.endswith(expected), sentence
-print("Steps 2 and 3 are right for all 21 lines, with ties, losses, the lock and the second-try warning")
+# Better, worse and about the same, with made-up profits in millions
+for mine, nanditas, expected in [(5, 7, "worse than Nandita's rule, by $2.00 million."), (-1, 7, "worse than Nandita's rule, by $8.00 million."),
+                                 (9, 7, "better than Nandita's rule, by $2.00 million."), (7.05, 7, "about the same as Nandita's rule.")]:
+    assert rules.against_nandita(mine * 1e6, nanditas * 1e6).endswith(expected)
+
+# Four kinds of rule get four kinds of reason. "More loans went bad" is said only where it is true
+for line, start in [(540, "Your rule said yes to almost everyone"), (570, "Your rule turned away the riskiest people"),
+                    (590, "Your rule avoided 62.6% of the bad loans"), (640, "Your rule said yes to only 0.6% of people")]:
+    assert rules.why_sentence(line).startswith(start), line
+assert [line for line in rules.LINES if "more loans went bad" not in rules.why_profit_fell(line)] == [625, 635]
+real, rules.results = rules.results, lambda year, line=0: {"bad_share": 0.1, "profit": 5 if year == "2015" else 1}
+assert rules.why_profit_fell(600) == ""  # if a profit went up, nothing is said
+rules.results = real
+print("Steps 2 and 3 are right for all 21 lines, with the lock and the second-try warning")
 assert "2015" not in words_on(open_page("check_applicant.py")) + words_on(open_page("home.py"))
-assert "Based on real 2014 Lending Club loans that had already been approved." in words_on(open_page("home.py"))
-for person in EXAMPLES.values():  # no hint about the lines before Step 3
-    said = words_on(step("check_applicant.py", client=person)) + words_on(open_page("home.py"))
-    assert not re.search(r"(?<![\d,])(560|569|570)\b", said), person  # 162,570 is a different number
+assert "Based on 162,570 real 2014 loans that Lending Club had already approved." in words_on(open_page("home.py"))
+for number, client in enumerate(CLIENTS, 1):  # no hint about the lines before Step 3
+    said = words_on(step("check_applicant.py", client=client, client_number=number, answers={number: "yes"}))
+    said += words_on(open_page("home.py"))
+    assert not re.search(r"(?<![\d,])(560|569|570)\b", said), number  # 162,570 is a different number
 print("Nothing before Step 3 mentions 2015, 560 or 570")
 
 # The numbers in the chart are the ones in the report
@@ -110,47 +123,52 @@ for plan, years in PROFITS.items():
     assert f"| 5% (main case) | {rows[plan]} | {numbers} |" in report.replace("**", ""), plan
 print("The chart matches reports/final_test.md")
 
-# The three buttons: right score, right decision, right heading, and only that button highlighted
+# The three clients: a question first, then the right score, words and next button
 page = open_page("check_applicant.py")
-expected = [(616, "Approve", "Where points were lost"), (566, "Review", "Main reasons"), (558, "Decline", "Main reasons")]
+expected = [(566, "too close to call", "Main reasons", "Next client"), (616, "yes", "Where points were lost", "Next client"),
+            (558, "no", "Main reasons", "Now make a rule for everyone")]
+for number, (points, says, heading, button) in enumerate(expected, 1):
+    assert score(CLIENTS[number - 1])[0] == points and f"Client {number} of 3" in words_on(page)
+    if number > 1:
+        assert "Say yes or no?" in words_on(page) and "The score says" not in words_on(page) and not page.expander
+        assert "next" not in [item.key for item in page.button]
+        page.button(key="no").click().run()
+        assert "You said no." in words_on(page)
+    said = words_on(page)
+    for part in (f"The score says: {says}.", f"This person: {points}", heading, f"**{100 * risk(points):.0f} in 100**"):
+        assert part in said, (number, part)
+    assert "wrong" not in said and page.button(key="next").label == button
+    assert ("write" in [item.key for item in page.button]) == (number == 3)
+    if number < 3:
+        page.button(key="next").click().run()
+        assert not page.exception, page.exception
+print("The three clients show 566, 616 and 558, and Clients 2 and 3 ask first")
 
-
-def highlighted():
-    return [button.label for button in page.button if button.proto.type == "primary" and button.key in EXAMPLES]
-
-
-for button, (points, decision, heading) in enumerate(expected):
-    page.button(key=list(EXAMPLES)[button]).click().run()
-    boxes = {"Approve": page.success, "Review": page.warning, "Decline": page.error}[decision]
-    assert len(boxes) == 2 and all(f"{decision}: {points} points" in box.value for box in boxes)
-    assert page.subheader[0].value == heading
-    assert highlighted() == [page.button(key=list(EXAMPLES)[button]).label]
-    assert any(f"**{100 * risk(points):.0f} in 100**" in text.value for text in page.markdown)
-print("The three examples show 616, 566 and 558")
-
-# Changing a value removes the highlight
-page.number_input(key="annual_inc").set_value(41000).run()
-assert highlighted() == []
-print("Changing a value removes the highlight")
+# Changing a client moves the score, and one button puts the client back
+page = open_page("check_applicant.py")
+page.number_input(key="fico_range_low").set_value(740).run()
+assert "This person: 566" not in words_on(page)
+page.button(key="put_back").click().run()
+assert "This person: 566" in words_on(page) and "put_back" not in [item.key for item in page.button]
 
 # Unusual values give a warning
 for box, value in [("fico_range_low", 640), ("loan_amnt", 60000), ("total_acc", 150)]:
-    page.button(key=list(EXAMPLES)[0]).click().run()
+    page = open_page("check_applicant.py")
     page.number_input(key=box).set_value(value).run()
     assert not page.exception and any("is unusual" in warning.value for warning in page.warning), box
-page.button(key=list(EXAMPLES)[0]).click().run()
+page = open_page("check_applicant.py")
 page.selectbox(key="emp_years").set_value(None).run()
 assert not page.exception
-print("Unusual values give a warning, and a blank job length works")
+print("Changing a client works, unusual values give a warning, and a blank job length works")
 
 # ---------- The decline letter. A stand-in replaces the AI, so no test ever calls Google ----------
-REASONS = ["fico_range_low", "inq_last_6mths", "purpose"]  # the real reasons for the Risky applicant
+REASONS = ["fico_range_low", "inq_last_6mths", "purpose"]  # the real reasons for Client 3
 GOOD_LETTER = letter.template(REASONS).replace("Thank you for thinking of us.", "We wish you well.")
 BAD_LETTER = GOOD_LETTER.replace("We wish you well.", "You are 70 years old.")
 
 
 def write_with(answers, clicks=1):
-    """Open the Risky applicant, click the letter button, and return the page and the calls to the stand-in."""
+    """Open Client 3, click the letter button, and return the page and the calls to the stand-in."""
     calls = []
 
     def stand_in(key, reasons, problems=()):
@@ -163,8 +181,9 @@ def write_with(answers, clicks=1):
     letter.ask_ai = stand_in
     page = AppTest.from_file(str(FOLDER / "check_applicant.py"), default_timeout=30)
     page.secrets[limits.KEY_NAME] = "test-key-not-real"
+    page.session_state["client_number"], page.session_state["client"] = 3, CLIENTS[2]
+    page.session_state["answers"] = {3: "yes"}
     page.run()
-    page.button(key=list(EXAMPLES)[2]).click().run()
     for _ in range(clicks):
         page.button(key="write").click().run()
     assert not page.exception, page.exception
@@ -181,10 +200,6 @@ page, calls = write_with([GOOD_LETTER])
 assert calls == [(REASONS, [])] and shows(page, AI_LABEL) and shows(page, "Checked: the reasons match the score")
 page.number_input(key="annual_inc").set_value(39000).run()
 assert not shows(page, AI_LABEL)  # an old letter must not stay when a value changes
-for button in (0, 1):  # no letter for Approve or Review
-    page.button(key=list(EXAMPLES)[button]).click().run()
-    assert "write" not in [item.key for item in page.button]
-
 page, calls = write_with([BAD_LETTER, GOOD_LETTER])
 assert len(calls) == 2 and "mentions a personal trait" in calls[1][1] and shows(page, AI_LABEL)
 for answers, tries, why in [([BAD_LETTER], 2, "did not pass our checks"), ([""], 2, "did not pass our checks"),

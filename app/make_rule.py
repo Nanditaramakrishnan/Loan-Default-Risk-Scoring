@@ -3,8 +3,20 @@ import altair as alt
 import pandas as pd
 import streamlit as st
 
-from layout import ACCENT, GRAY, INK, main_button, numbers, step_top
-from rules import LINES, PRACTICE, money, practice_sentence, results
+from clients import CLIENTS
+from layout import ACCENT, GRAY, INK, NOT_PAID, PAID, SAID_NO, main_button, people, step_top
+from rules import (LINES, PRACTICE, change_in_words, money, out_of_100, out_of_100_sentence, practice_sentence,
+                   results)
+from scorecard import score
+
+STYLE = """<style>
+.ends { margin-top: -0.75rem; display: flex; justify-content: space-between; font-size: 0.9rem; color: #5c6470; }
+.profit b { display: block; font-size: 2.75rem; line-height: 1.15; font-weight: 700; color: #191919; }
+.profit span { font-size: 0.95rem; color: #5c6470; }
+.tags { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.tags span { padding: 0.2rem 0.6rem; border-radius: 1rem; font-size: 0.85rem; background: #eceff2; color: #191919; }
+.tags .yes { background: #dbe9fb; color: #124f97; font-weight: 600; }
+</style>"""
 
 
 def profit_chart(line):
@@ -27,25 +39,41 @@ def profit_chart(line):
     return (curve + marker + words + hover).properties(height=180).configure_view(stroke=None)
 
 
+st.html(STYLE)
 locked = st.session_state.get("rule")
-step_top(2, "Make a rule", "Move the line. People at or above it get a yes.")
+step_top(2, "How strict should you be?", "Choose the lowest score that gets a yes.")
 if st.session_state.get("seen_2015") and not locked:
     st.warning("You have now seen the 2015 results, so another try is not a fair test.")
 
+line = st.slider("Lowest score that gets a yes", LINES[0], LINES[-1], locked["line"] if locked else LINES[0], step=5,
+                 disabled=bool(locked), key="locked_line" if locked else "line")
+st.html('<div class="ends"><span>Easy</span><span>Strict</span></div>')
 if locked:
-    line = st.slider("Your line", LINES[0], LINES[-1], locked["line"], step=5, disabled=True, key="locked_line")
     st.caption("Your rule is locked.")
-else:
-    line = st.slider("Your line", LINES[0], LINES[-1], LINES[0], step=5, key="line")
 
 now = results(PRACTICE, line)
-numbers([(f"{now['people']:,}", "people get a yes"), (f"{now['bad_share']:.1%}", "of their loans go bad"),
-         (money(now["profit"]), "total profit")])
-st.info(practice_sentence(line))
-st.altair_chart(profit_chart(line), width="stretch")
+picture, result = st.columns([3, 2], gap="large")
+with picture:
+    groups = list(zip(out_of_100(line), (PAID, NOT_PAID, SAID_NO),
+                      ("Got a yes and paid back", "Got a yes but didn't pay it all back", "Got a no")))
+    people([(count, color) for count, color, _ in groups], 25,
+           "100 people. " + ". ".join(f"{words}: {count}" for count, _, words in groups))
+    st.html('<div class="key">' + "".join(f'<span><i style="background:{color}"></i>{words}: <b>{count}</b></span>'
+                                          for count, color, words in groups) + "</div>")
+    st.write(out_of_100_sentence(line))
+with result:
+    st.html(f'<div class="profit"><b>{money(now["profit"])}</b><span>total profit<br>{change_in_words(line)}</span></div>')
+    answers = ["yes" if score(client)[0] >= line else "no" for client in CLIENTS]
+    st.html('<div class="tags">' + "".join(f'<span class="{answer}">Client {number}: {answer}</span>'
+                                           for number, answer in enumerate(answers, 1)) + "</div>")
+    st.info(practice_sentence(line))
 
 if main_button("See the test" if locked else "Lock my rule and test it"):
     if not locked:
         st.session_state["rule"] = {"line": line, "fair": not st.session_state.get("seen_2015", False)}
     st.switch_page("results_2015.py")
-st.caption("Total profit for each line, on real 36-month loans from 2014. Profit is an estimate.")
+
+with st.expander("See profit for every line"):
+    st.altair_chart(profit_chart(line), width="stretch")
+    st.caption(f"With your line, {now['people']:,} people get a yes, and {now['bad_share']:.2%} of their loans go bad.")
+st.caption("Based on real 36-month loans from 2014. The 100 people are rounded. Profit is an estimate.")

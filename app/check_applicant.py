@@ -1,4 +1,4 @@
-"""Step 1: type in some facts and see the points, the risk and the decision. Nothing is saved."""
+"""Step 1: meet three made-up clients, say yes or no, then see what the score says. Nothing is saved."""
 from datetime import date
 from html import escape
 
@@ -7,12 +7,11 @@ from streamlit.errors import StreamlitSecretNotFoundError
 
 import letter
 import letter_settings as limits
+from clients import CLIENTS, SAYS, four_facts, open_client, yes_or_no
 from layout import main_button, step_top
 from letter_checker import check
 from scorecard import CARD, best_points, decide, outside_usual, risk, score
 
-EXAMPLES = CARD["made_up_applicants"]
-EXAMPLE_NAMES = {"Applicant A": "Strong applicant", "Applicant B": "Close case", "Applicant C": "Risky applicant"}
 PURPOSES = {
     "debt_consolidation": "Combine debts", "credit_card": "Pay off credit cards",
     "home_improvement": "Home improvement", "major_purchase": "Major purchase", "car": "Car",
@@ -32,16 +31,7 @@ LOWEST = CARD["start"]
 HIGHEST = LOWEST + sum(best_points(name) for name in CARD["features"])
 
 STYLE = """<style>
-.stMainBlockContainer { max-width: 1150px; }
-.st-key-notes p, .st-key-demo p { font-size: 0.8rem; }
-/* The short result under the example buttons is only for phones. It stays in view while typing. */
-.st-key-phone_result { display: none; }
-@media (max-width: 640px) {
-  .st-key-phone_result { display: flex; background: white; }
-  div:has(> .st-key-phone_result) { position: sticky; top: 3.75rem; z-index: 10; }
-}
-/* The chosen example is light blue, so the Next button is the only solid blue one */
-.st-key-examples button[kind="primary"] { background: #e8f1fc; color: #1a5fb0; border-color: #257de0; }
+.st-key-demo p { font-size: 0.8rem; }
 .letter { white-space: pre-wrap; line-height: 1.6; }
 .bar { position: relative; height: 72px; font-size: 0.8rem; color: #191919; }
 .bar div { position: absolute; white-space: nowrap; }
@@ -63,12 +53,6 @@ def show(name, value):
         return f"{value:.1%} of income"
     names = {"purpose": PURPOSES, "home_ownership": HOMES, "emp_years": YEARS}.get(name)
     return names[value] if names else f"{value:g}"
-
-
-def fill_in(applicant):
-    """Put a made-up applicant into the boxes."""
-    for name, value in applicant.items():
-        st.session_state[name] = value
 
 
 def decision_box(decision, words):
@@ -125,105 +109,51 @@ def get_letter(reasons):
     return letter.write_letter(key, reasons)
 
 
-# ---------- Work out the result first, so it can be shown in two places ----------
-st.html(STYLE)
-# Open with the person from the home page, or the last one shown here, or the first example
-for name, value in st.session_state.get("client", EXAMPLES["Applicant A"]).items():
-    st.session_state.setdefault(name, value)
-applicant = {name: st.session_state[name] for name in EXAMPLES["Applicant A"]}
-st.session_state["client"] = applicant  # kept only while the page is open
-facts = {**applicant, "loan_to_income": applicant["loan_amnt"] / applicant["annual_inc"]}
-total, points = score(applicant)
-decision = decide(total)
+def save_change(name):
+    """Runs when a visitor changes a box. "client" is the one place that holds the facts."""
+    st.session_state["client"] = {**st.session_state["client"], name: st.session_state[name]}
 
-step_top(1, "Meet one client", "Change any fact and watch the score move.")
-with st.container(key="demo"):
-    st.caption(":material/info: **This is a demo, not a real lending decision.** It covers 36-month loans only. "
-               "Please do not enter real personal details. This app does not save what you type.")
 
-inputs, result = st.columns(2, gap="large")
+def box(name):
+    return {"key": name, "on_change": save_change, "args": [name]}
 
-# ---------- Left on a computer, first on a phone: the inputs ----------
-with inputs:
-    st.write("**Start with a made-up person**, then change anything you like:")
-    with st.container(horizontal=True, gap="small", key="examples"):
-        for name, example in EXAMPLES.items():
-            # Highlighted only while every box still holds this example's values
-            st.button(EXAMPLE_NAMES[name], key=name, on_click=fill_in, args=[example],
-                      type="primary" if applicant == example else "secondary")
-    with st.container(key="phone_result"):
-        unusual = "  \nUnusual value: do not trust this result." if outside_usual(applicant) else ""
-        decision_box(decision, f"**{decision}: {total} points**{unusual}")
 
-    left, right = st.columns(2)
-    with left:
-        st.number_input("Loan amount ($)", min_value=1, step=500, key="loan_amnt")
-        st.number_input("Yearly income ($)", min_value=1, step=1000, key="annual_inc")
-        st.number_input("Credit score (FICO)", min_value=300, max_value=850, step=5, key="fico_range_low")
-        st.number_input("Debt payments, % of income", min_value=0, max_value=100, key="dti",
-                        help="Monthly debt payments as a share of monthly income. "
-                             "Leave out any mortgage payment and this new loan.")
-        st.number_input("Credit accounts, ever", min_value=0, max_value=200, key="total_acc",
-                        help="All cards and loans this person has ever had, open or closed.")
-    with right:
-        st.selectbox("Reason for the loan", PURPOSES, format_func=PURPOSES.get, key="purpose")
-        st.selectbox("Home", HOMES, format_func=HOMES.get, key="home_ownership")
-        st.selectbox("Years in current job", YEARS, format_func=YEARS.get, key="emp_years")
-        st.number_input("Credit checks, last 6 months", min_value=0, max_value=50, key="inq_last_6mths")
+def change_client():
+    """The boxes for changing the facts. The three easiest come first."""
+    for name, value in applicant.items():
+        st.session_state[name] = value  # fill the boxes. Streamlit forgets them while the section is closed
+    if applicant != CLIENTS[number - 1]:
+        st.button("Put this client back", key="put_back", on_click=open_client, args=[number])
+    st.markdown(f"Score now: **{total} points**. The score says: **{SAYS[decision]}**.")
+    first, second, third = st.columns(3)
+    first.number_input("Credit score (FICO)", min_value=300, max_value=850, step=5, **box("fico_range_low"))
+    second.number_input("Loan amount ($)", min_value=1, step=500, **box("loan_amnt"))
+    third.number_input("Debt payments, % of income", min_value=0, max_value=100,
+                       help="Monthly debt payments as a share of monthly income. "
+                            "Leave out any mortgage payment and this new loan.", **box("dti"))
+    with st.expander("Change more details"):
+        left, right = st.columns(2)
+        with left:
+            st.number_input("Yearly income ($)", min_value=1, step=1000, **box("annual_inc"))
+            st.number_input("Credit checks, last 6 months", min_value=0, max_value=50, **box("inq_last_6mths"))
+            st.number_input("Credit accounts, ever", min_value=0, max_value=200,
+                            help="All cards and loans this person has ever had, open or closed.", **box("total_acc"))
+        with right:
+            st.selectbox("Reason for the loan", PURPOSES, format_func=PURPOSES.get, **box("purpose"))
+            st.selectbox("Home", HOMES, format_func=HOMES.get, **box("home_ownership"))
+            st.selectbox("Years in current job", YEARS, format_func=YEARS.get, **box("emp_years"))
 
-# ---------- Right on a computer, below on a phone: the result ----------
-with result:
-    rules = {"Approve": "The score is high enough for a yes.",
-             "Review": "Too close to call. A person would look at this file.",
-             "Decline": "The score is too low for a yes."}
-    decision_box(decision, f"**{decision}: {total} points**  \n{rules[decision]}")
-    score_bar(total)
 
-    for name in outside_usual(applicant):
-        low, high = CARD["usual_range"][name]
-        st.warning(f"**{LABELS[name]}: {show(name, facts[name])} is unusual.** Almost all the loans the scorecard "
-                   f"learned from were between {show(name, low)} and {show(name, high)}, so do not trust this result.",
-                   icon=":material/warning:")
-
-    number, sentence = st.columns([2, 3], vertical_alignment="center")
-    number.metric("Estimated risk", f"{risk(total):.1%}")
-    sentence.write(f"About **{100 * risk(total):.0f} in 100** people with this score did not pay it all back. "
-                   "This is an estimate.")
-
-    st.subheader("Where points were lost" if decision == "Approve" else "Main reasons")
-    lost = {name: best_points(name) - points[name] for name in points}
-    reasons = [name for name in sorted(lost, key=lost.get, reverse=True) if lost[name] > 0][:3]
-    st.markdown("\n".join(f"- {LABELS[name]}: {show(name, facts[name])} (**−{lost[name]} points**)" for name in reasons)
-                or "Nowhere. This person has the most points possible.")
-
-    if decision == "Decline":
-        if st.button("Write the decline letter", icon=":material/edit_document:", key="write"):
-            with st.spinner("Writing and checking the letter..."):
-                text, why_template = get_letter(reasons)
-            st.session_state["letter"] = {"for": applicant, "text": text, "why_template": why_template}
-        if st.session_state.get("letter", {}).get("for") == applicant:
-            st.write("**Your letter is ready below.**")
-        st.caption("The AI (Google Gemini) sees only the decision and general reasons, never the values you typed.")
-
-    with st.expander("See how the score was added up"):
-        rows = [f"| {LABELS[name]} | {show(name, facts[name])} | +{points[name]} | +{best_points(name)} |"
-                for name in points]
-        st.markdown("\n".join([
-            "| Fact | Answer | Points | Best possible |", "|---|---|---|---|",
-            f"| Everyone starts with | | {LOWEST} | {LOWEST} |", *rows,
-            f"| **Total** | | **{total}** | **{HIGHEST}** |",
-        ]))
-
-    with st.container(key="notes"):
-        st.caption("Points lost are compared with the best possible answer. These are links found in past loans, not "
-                   "proven causes. The true risk may be higher than this estimate. "
-                   "The scorecard learned only from people Lending Club had already approved, and its fairness has not "
-                   "been tested.")
-
-# ---------- The decline letter, across the page. It disappears if any value changes ----------
-saved = st.session_state.get("letter")
-if decision == "Decline" and saved and saved["for"] == applicant:
-    st.header("The decline letter")
+def decline_letter():
+    """The letter button, and the letter. The letter disappears if any value changes."""
+    if st.button("Write the decline letter", icon=":material/edit_document:", key="write"):
+        with st.spinner("Writing and checking the letter..."):
+            text, why_template = get_letter(reasons)
+        st.session_state["letter"] = {"for": applicant, "text": text, "why_template": why_template}
+    st.caption("The AI (Google Gemini) sees only the decision and general reasons, never the facts about the client.")
+    saved = st.session_state.get("letter")
+    if not saved or saved["for"] != applicant:
+        return
     page, checked = st.columns([3, 2], gap="large")
     with page:
         if saved["why_template"]:
@@ -240,6 +170,79 @@ if decision == "Decline" and saved and saved["for"] == applicant:
         st.caption("Code checks each letter for missing or extra reasons, personal traits and made-up numbers. "
                    "It works from word lists, so it can miss things.")
 
-# ---------- On to Step 2 ----------
-if main_button("Now make a rule for everyone"):
-    st.switch_page("make_rule.py")
+
+# ---------- Who is being shown, and their score ----------
+st.html(STYLE)
+number = st.session_state.get("client_number", 1)
+applicant = st.session_state.setdefault("client", CLIENTS[0])  # kept only while the page is open
+facts = {**applicant, "loan_to_income": applicant["loan_amnt"] / applicant["annual_inc"]}
+total, points = score(applicant)
+decision = decide(total)
+said = st.session_state.get("answers", {}).get(number)
+
+step_top(1, "Meet three clients", "Look at the facts and say yes or no. Then see what the score says.")
+with st.container(key="demo"):
+    st.caption("This is a demo with made-up people, not a real lending decision. "
+               "Please do not enter real personal details. Nothing is saved.")
+with st.container(border=True):
+    st.markdown(f"**Client {number} of {len(CLIENTS)}**")
+    four_facts(applicant)
+    if number > 1 and not said:  # Client 1 was already answered on the home page
+        st.markdown("**Say yes or no?**")
+        yes_or_no(number)
+
+# ---------- The result, once there is an answer ----------
+if number == 1 or said:
+    you_said = f"You said {said}. " if said else ""
+    words = {"Approve": "", "Review": " A person would take a closer look.", "Decline": ""}[decision]
+    decision_box(decision, f"{you_said}**The score says: {SAYS[decision]}.**{words}")
+    score_bar(total)
+    for name in outside_usual(applicant):
+        low, high = CARD["usual_range"][name]
+        st.warning(f"**{LABELS[name]}: {show(name, facts[name])} is unusual.** Almost all the loans the scorecard "
+                   f"learned from were between {show(name, low)} and {show(name, high)}, so do not trust this result.",
+                   icon=":material/warning:")
+
+    why, chance = st.columns([3, 2], gap="large")
+    with why:
+        lost = {name: best_points(name) - points[name] for name in points}
+        reasons = [name for name in sorted(lost, key=lost.get, reverse=True) if lost[name] > 0][:3]
+        st.markdown(f"**{'Where points were lost' if decision == 'Approve' else 'Main reasons'}**\n" + "\n".join(
+            f"- {LABELS[name]}: {show(name, facts[name])} (**−{lost[name]} points**)" for name in reasons))
+        if not reasons:
+            st.write("Nowhere. This person has the most points possible.")
+    with chance:
+        st.markdown(f"**Estimated risk: {risk(total):.1%}**  \nAbout **{100 * risk(total):.0f} in 100** people with "
+                    "this score did not pay it all back.")
+
+    if decision == "Decline":
+        decline_letter()
+
+    if number < len(CLIENTS):
+        with st.container(key="main"):
+            st.button("Next client", type="primary", key="next", on_click=open_client, args=[number + 1])
+    elif main_button("Now make a rule for everyone"):
+        st.switch_page("make_rule.py")
+
+    with st.expander("Change this client and watch the score move"):
+        change_client()
+    with st.expander("See how the score was added up"):
+        rows = [f"| {LABELS[name]} | {show(name, facts[name])} | +{points[name]} | +{best_points(name)} |"
+                for name in points]
+        st.markdown("\n".join([
+            "| Fact | Answer | Points | Best possible |", "|---|---|---|---|",
+            f"| Everyone starts with | | {LOWEST} | {LOWEST} |", *rows,
+            f"| **Total** | | **{total}** | **{HIGHEST}** |",
+        ]))
+    with st.expander("Good to know"):
+        st.markdown("""
+- This covers 36-month loans only.
+- Points lost are compared with the best possible answer.
+- These are links found in past loans, not proven causes.
+- The risk is an estimate. The true risk may be higher.
+- The scorecard learned only from people Lending Club had already approved. Its fairness has not been tested.
+""")
+
+if number < len(CLIENTS) or not said:
+    if st.button("Skip to making a rule", type="tertiary", key="skip"):
+        st.switch_page("make_rule.py")
