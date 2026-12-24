@@ -1,17 +1,16 @@
-"""The website. Run:  streamlit run app/streamlit_app.py"""
+"""Loan Rule Lab, the website. Run:  streamlit run app/streamlit_app.py"""
 import streamlit as st
 
-st.set_page_config(page_title="Credit Decision Toolkit", page_icon="💳")
+from layout import STYLE
 
-# Less empty space, and a bigger main button and bigger numbers on the home page
-st.html("""<style>
-.stMainBlockContainer { padding-top: 5rem; padding-bottom: 2rem; }
-.st-key-start button { padding: 0.75rem 1.75rem; }
-.st-key-start button p { font-size: 1.15rem; font-weight: 600; }
-.st-key-cards h2 { padding: 0; font-size: 2rem; }
-</style>""")
+st.set_page_config(page_title="Loan Rule Lab", page_icon=":material/balance:")
+st.html(STYLE)
 
+# There is no menu: buttons lead the way, so nobody sees the 2015 results before Step 3
 st.navigation([
-    st.Page("home.py", title="Home", icon=":material/home:", default=True),
-    st.Page("check_applicant.py", title="Check an applicant", icon=":material/fact_check:"),
-], position="top").run()
+    st.Page("home.py", title="Loan Rule Lab", default=True),
+    st.Page("check_applicant.py", title="Step 1: Meet one client"),
+    st.Page("make_rule.py", title="Step 2: Make a rule"),
+    st.Page("results_2015.py", title="Step 3: Test the rule"),
+    st.Page("about.py", title="About this project"),
+], position="hidden").run()

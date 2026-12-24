@@ -1,4 +1,4 @@
-"""Page 2: type in some facts and see the points, the risk and the decision. Nothing is saved."""
+"""Step 1: type in some facts and see the points, the risk and the decision. Nothing is saved."""
 from datetime import date
 from html import escape
 
@@ -7,6 +7,7 @@ from streamlit.errors import StreamlitSecretNotFoundError
 
 import letter
 import letter_settings as limits
+from layout import main_button, step_top
 from letter_checker import check
 from scorecard import CARD, best_points, decide, outside_usual, risk, score
 
@@ -39,6 +40,8 @@ STYLE = """<style>
   .st-key-phone_result { display: flex; background: white; }
   div:has(> .st-key-phone_result) { position: sticky; top: 3.75rem; z-index: 10; }
 }
+/* The chosen example is light blue, so the Next button is the only solid blue one */
+.st-key-examples button[kind="primary"] { background: #e8f1fc; color: #1a5fb0; border-color: #257de0; }
 .letter { white-space: pre-wrap; line-height: 1.6; }
 .bar { position: relative; height: 92px; font-size: 0.8rem; color: #191919; }
 .bar div { position: absolute; white-space: nowrap; }
@@ -124,14 +127,16 @@ def get_letter(reasons):
 
 # ---------- Work out the result first, so it can be shown in two places ----------
 st.html(STYLE)
-for name, value in EXAMPLES["Applicant A"].items():  # the page opens with the first example
+# Open with the person from the home page, or the last one shown here, or the first example
+for name, value in st.session_state.get("client", EXAMPLES["Applicant A"]).items():
     st.session_state.setdefault(name, value)
 applicant = {name: st.session_state[name] for name in EXAMPLES["Applicant A"]}
+st.session_state["client"] = applicant  # kept only while the page is open
 facts = {**applicant, "loan_to_income": applicant["loan_amnt"] / applicant["annual_inc"]}
 total, points = score(applicant)
 decision = decide(total)
 
-st.title("Check an applicant")
+step_top(1, "Meet one client", "Change any fact and watch the score move.")
 with st.container(key="demo"):
     st.caption(":material/info: **This is a demo, not a real lending decision.** It covers 36-month loans only. "
                "Please do not enter real personal details. This app does not save what you type.")
@@ -141,7 +146,7 @@ inputs, result = st.columns(2, gap="large")
 # ---------- Left on a computer, first on a phone: the inputs ----------
 with inputs:
     st.write("**Start with a made-up person**, then change anything you like:")
-    with st.container(horizontal=True, gap="small"):
+    with st.container(horizontal=True, gap="small", key="examples"):
         for name, example in EXAMPLES.items():
             # Highlighted only while every box still holds this example's values
             st.button(EXAMPLE_NAMES[name], key=name, on_click=fill_in, args=[example],
@@ -196,7 +201,8 @@ with result:
             with st.spinner("Writing and checking the letter..."):
                 text, why_template = get_letter(reasons)
             st.session_state["letter"] = {"for": applicant, "text": text, "why_template": why_template}
-            st.toast("Your letter is ready below.", icon=":material/arrow_downward:")
+        if st.session_state.get("letter", {}).get("for") == applicant:
+            st.write("**Your letter is ready below.**")
         st.caption("The AI (Google Gemini) sees only the decision and general reasons, never the values you typed.")
 
     with st.expander("See how the score was added up"):
@@ -210,7 +216,7 @@ with result:
 
     with st.container(key="notes"):
         st.caption("Points lost are compared with the best possible answer. These are links found in past loans, not "
-                   "proven causes. In the 2015 test, more loans went bad than expected, so the true risk may be higher. "
+                   "proven causes. The true risk may be higher than this estimate. "
                    "The scorecard learned only from people Lending Club had already approved, and its fairness has not "
                    "been tested.")
 
@@ -233,3 +239,7 @@ if decision == "Decline" and saved and saved["for"] == applicant:
         st.markdown("The real reasons, chosen by the scorecard:\n" + "\n".join(f"- {LABELS[name]}" for name in reasons))
         st.caption("Code checks each letter for missing or extra reasons, personal traits and made-up numbers. "
                    "It works from word lists, so it can miss things.")
+
+# ---------- On to Step 2 ----------
+if main_button("Now make a rule for everyone"):
+    st.switch_page("make_rule.py")
