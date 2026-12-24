@@ -43,7 +43,7 @@ STYLE = """<style>
 /* The chosen example is light blue, so the Next button is the only solid blue one */
 .st-key-examples button[kind="primary"] { background: #e8f1fc; color: #1a5fb0; border-color: #257de0; }
 .letter { white-space: pre-wrap; line-height: 1.6; }
-.bar { position: relative; height: 92px; font-size: 0.8rem; color: #191919; }
+.bar { position: relative; height: 72px; font-size: 0.8rem; color: #191919; }
 .bar div { position: absolute; white-space: nowrap; }
 .bar .zone { top: 26px; height: 18px; }
 .bar .text { transform: translateX(-50%); }
@@ -82,7 +82,9 @@ def decision_box(decision, words):
 
 
 def score_bar(total):
-    """Draw the scores as a bar with three zones, and mark this person."""
+    """Draw the scores as a bar with three zones, and mark this person.
+
+    The lines between the zones have no numbers, so Step 1 gives no hint for Step 2."""
     def place(points):
         return f"{100 * (points - LOWEST) / (HIGHEST - LOWEST):.2f}%"
 
@@ -92,14 +94,12 @@ def score_bar(total):
     for name, start, end, color in zones:
         width = 100 * (end - start) / (HIGHEST - LOWEST)
         parts.append(f'<div class="zone" style="left:{place(start)};width:{width:.2f}%;background:{color}"></div>')
-        parts.append(f'<div class="text" style="left:{place((start + end) / 2)};top:70px">{name}</div>')
-    for line in (REVIEW, APPROVE):
-        parts.append(f'<div class="text" style="left:{place(line)};top:50px"><b>{line}</b></div>')
+        parts.append(f'<div class="text" style="left:{place((start + end) / 2)};top:50px">{name}</div>')
     parts.append(f'<div style="left:0;top:50px">{LOWEST}</div><div style="right:0;top:50px">{HIGHEST}</div>')
     parts.append(f'<div class="text person" style="left:clamp(55px, {place(total)}, calc(100% - 55px))">'
                  f'This person: {total}</div><div class="marker" style="left:{place(total)}"></div>')
     st.html(f'<div class="bar" role="img" aria-label="Score {total}, on a scale from {LOWEST} to {HIGHEST}. '
-            f'Decline is below {REVIEW}. Approve starts at {APPROVE}.">{"".join(parts)}</div>')
+            f'The decision is {decide(total)}.">{"".join(parts)}</div>')
 
 
 @st.cache_resource
@@ -173,9 +173,9 @@ with inputs:
 
 # ---------- Right on a computer, below on a phone: the result ----------
 with result:
-    rules = {"Approve": f"{APPROVE} points or more.",
-             "Review": f"{REVIEW} to {APPROVE - 1} points. A person would look at this file.",
-             "Decline": f"Below {REVIEW} points."}
+    rules = {"Approve": "The score is high enough for a yes.",
+             "Review": "Too close to call. A person would look at this file.",
+             "Decline": "The score is too low for a yes."}
     decision_box(decision, f"**{decision}: {total} points**  \n{rules[decision]}")
     score_bar(total)
 

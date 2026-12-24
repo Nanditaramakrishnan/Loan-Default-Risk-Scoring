@@ -42,5 +42,6 @@ with st.container(border=True):
             del st.session_state["answer"]
             st.switch_page("check_applicant.py")
 
+st.caption("Based on real 2014 Lending Club loans that had already been approved.")
 st.caption("**1.** Meet one client  →  **2.** Make a rule  →  **3.** Test the rule")
-st.caption("Built by Nandita Ramakrishnan. The numbers come from real 36-month loans made in 2014.")
+st.caption("Built by Nandita Ramakrishnan. 36-month loans only.")

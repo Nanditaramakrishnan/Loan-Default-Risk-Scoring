@@ -1,4 +1,5 @@
 """Open every page and click around, without a browser.  Run:  python app/test_pages.py"""
+import re
 from pathlib import Path
 
 from streamlit.testing.v1 import AppTest
@@ -43,7 +44,7 @@ print("The totals match the answer key, and yes to everyone gives $48.83M and -$
 
 
 def words_on(page):
-    parts = [*page.caption, *page.info, *page.warning, *page.markdown, *page.get("html")]
+    parts = [*page.title, *page.caption, *page.info, *page.warning, *page.success, *page.error, *page.markdown, *page.get("html")]
     return " ".join(getattr(part, "value", None) or str(part.proto) for part in parts).replace("\\$", "$")
 
 
@@ -95,7 +96,11 @@ for mine, everyone, nanditas, same, expected in [
     assert sentence.endswith(expected), sentence
 print("Steps 2 and 3 are right for all 21 lines, with ties, losses, the lock and the second-try warning")
 assert "2015" not in words_on(open_page("check_applicant.py")) + words_on(open_page("home.py"))
-print("Nothing before Step 3 mentions 2015")
+assert "Based on real 2014 Lending Club loans that had already been approved." in words_on(open_page("home.py"))
+for person in EXAMPLES.values():  # no hint about the lines before Step 3
+    said = words_on(step("check_applicant.py", client=person)) + words_on(open_page("home.py"))
+    assert not re.search(r"(?<![\d,])(560|569|570)\b", said), person  # 162,570 is a different number
+print("Nothing before Step 3 mentions 2015, 560 or 570")
 
 # The numbers in the chart are the ones in the report
 report = (FOLDER.parent / "reports" / "final_test.md").read_text()
