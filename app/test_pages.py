@@ -1,4 +1,5 @@
 """Open every page and click around, without a browser.  Run:  python app/test_pages.py"""
+import json
 import re
 from pathlib import Path
 
@@ -10,6 +11,7 @@ import rules
 from about import PROFITS
 from check_applicant import HOMES, PURPOSES
 from clients import CLIENTS
+from letter_checker import check
 from scorecard import CARD, risk, score
 
 FOLDER = Path(__file__).parent
@@ -182,7 +184,14 @@ GOOD_LETTER = letter.template(REASONS).replace("Thank you for thinking of us.", 
 BAD_LETTER = GOOD_LETTER.replace("We wish you well.", "You are 70 years old.")
 
 
-def write_with(answers, clicks=1):
+SAVED = json.loads((FOLDER / "saved_letter.json").read_text())
+CHANGED = {**CLIENTS[2], "annual_inc": 39000}  # still a decline, but no longer Client 3
+AI_LABEL, TEMPLATE_LABEL = "Sample letter written by AI.", "made from a template"
+SAVED_LABEL = "Written by AI earlier and checked against the real reasons."
+BUSY = "The AI is busy right now, so here is the letter it wrote earlier."
+
+
+def write_with(answers, clicks=1, client=CLIENTS[2]):
     """Open Client 3, click the letter button, and return the page and the calls to the stand-in."""
     calls = []
 
@@ -196,7 +205,7 @@ def write_with(answers, clicks=1):
     letter.ask_ai = stand_in
     page = AppTest.from_file(str(FOLDER / "check_applicant.py"), default_timeout=30)
     page.secrets[limits.KEY_NAME] = "test-key-not-real"
-    page.session_state["client_number"], page.session_state["client"] = 3, CLIENTS[2]
+    page.session_state["client_number"], page.session_state["client"] = 3, client
     page.session_state["answers"] = {3: "yes"}
     page.run()
     for _ in range(clicks):
@@ -210,22 +219,41 @@ def shows(page, words):
     return any(words in (getattr(part, "value", None) or str(part.proto)) for part in parts)
 
 
-AI_LABEL = "Sample letter written by AI. Not a legal notice."
-page, calls = write_with([GOOD_LETTER])
-assert calls == [(REASONS, [])] and shows(page, AI_LABEL) and shows(page, "Checked: the reasons match the score")
-page.number_input(key="annual_inc").set_value(39000).run()
-assert not shows(page, AI_LABEL)  # an old letter must not stay when a value changes
-page, calls = write_with([BAD_LETTER, GOOD_LETTER])
-assert len(calls) == 2 and "mentions a personal trait" in calls[1][1] and shows(page, AI_LABEL)
-for answers, tries, why in [([BAD_LETTER], 2, "did not pass our checks"), ([""], 2, "did not pass our checks"),
-                            ([RuntimeError("test-key-not-real")], 1, "not available right now")]:
+# The saved letter is for Client 3's exact facts and real reasons, passes the checker and is not the template
+assert SAVED["client"] == CLIENTS[2] and SAVED["reasons"] == REASONS
+assert check(SAVED["letter"], REASONS) == [] and SAVED["letter"] != letter.template(REASONS)
+
+# Client 3: the saved letter shows straight away, without asking the AI
+page, calls = write_with([GOOD_LETTER], clicks=0)
+assert calls == [] and shows(page, SAVED_LABEL) and shows(page, "We carefully looked over your request")
+assert page.button(key="write").label == "Write a new one live" and not shows(page, TEMPLATE_LABEL)
+
+# A new letter that works replaces it, also when the first try was bad
+for answers, tries in [([GOOD_LETTER], 1), ([BAD_LETTER, GOOD_LETTER], 2)]:
     page, calls = write_with(answers)
-    assert len(calls) == tries and shows(page, why) and not shows(page, AI_LABEL) and not shows(page, "70 years")
-    assert not shows(page, "test-key-not-real")
+    assert len(calls) == tries and calls[0] == (REASONS, []) and shows(page, AI_LABEL) and not shows(page, SAVED_LABEL)
+
+# If a new letter fails, the saved one stays, with an honest note. The template is never shown here
+for answers, tries, note in [([RuntimeError("test-key-not-real")], 1, BUSY), ([BAD_LETTER], 2, "did not pass our checks"),
+                             ([""], 2, "did not pass our checks")]:
+    page, calls = write_with(answers)
+    assert len(calls) == tries and shows(page, note) and shows(page, SAVED_LABEL) and shows(page, "We carefully looked")
+    assert not shows(page, TEMPLATE_LABEL) and not shows(page, "70 years") and not shows(page, "test-key-not-real")
 page, calls = write_with([GOOD_LETTER], clicks=limits.LETTERS_PER_VISIT + 1)
-assert len(calls) == limits.LETTERS_PER_VISIT and shows(page, "limit for AI letters has been reached")
+assert len(calls) == limits.LETTERS_PER_VISIT and shows(page, BUSY) and shows(page, SAVED_LABEL)
+
+# A changed client: no saved letter, and a template that is never called an AI letter
+page, calls = write_with([GOOD_LETTER], clicks=0, client=CHANGED)
+assert not shows(page, "Dear Applicant") and page.button(key="write").label == "Write the decline letter"
+page, calls = write_with([RuntimeError("busy")], client=CHANGED)
+assert shows(page, TEMPLATE_LABEL) and shows(page, "not available right now")
+assert not shows(page, AI_LABEL) and not shows(page, SAVED_LABEL)
+page, calls = write_with([GOOD_LETTER], client=CHANGED)
+assert shows(page, AI_LABEL)
+page.number_input(key="annual_inc").set_value(38500).run()
+assert not shows(page, "Dear Applicant")  # an old letter must not stay when a value changes
 assert letter.write_letter(limits.PLACEHOLDER, REASONS)[1] == "The AI is not set up yet."
-print("Letters: only for Decline, second try, template, limits and hidden key all work")
+print("Letters: the saved one, a new one, slow or busy, limits, templates and the hidden key all work")
 
 # Every choice in the lists is one the scorecard knows
 assert set(PURPOSES) == set(CARD["features"]["purpose"]["points"])

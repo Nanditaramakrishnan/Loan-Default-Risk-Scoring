@@ -1,6 +1,8 @@
 """Step 1: meet three made-up clients, say yes or no, then see what the score says. Nothing is saved."""
+import json
 from datetime import date
 from html import escape
+from pathlib import Path
 
 import streamlit as st
 from streamlit.errors import StreamlitSecretNotFoundError
@@ -12,6 +14,7 @@ from layout import main_button, step_top
 from letter_checker import check
 from scorecard import CARD, best_points, decide, outside_usual, risk, score
 
+SAVED = json.loads((Path(__file__).parent / "saved_letter.json").read_text())  # a real AI letter for Client 3
 PURPOSES = {
     "debt_consolidation": "Combine debts", "credit_card": "Pay off credit cards",
     "home_improvement": "Home improvement", "major_purchase": "Major purchase", "car": "Car",
@@ -144,31 +147,71 @@ def change_client():
             st.selectbox("Years in current job", YEARS, format_func=YEARS.get, **box("emp_years"))
 
 
-def decline_letter():
-    """The letter button, and the letter. The letter disappears if any value changes."""
-    if st.button("Write the decline letter", icon=":material/edit_document:", key="write"):
-        with st.spinner("Writing and checking the letter..."):
-            text, why_template = get_letter(reasons)
-        st.session_state["letter"] = {"for": applicant, "text": text, "why_template": why_template}
-    st.caption("The AI (Google Gemini) sees only the decision and general reasons, never the facts about the client.")
-    saved = st.session_state.get("letter")
-    if not saved or saved["for"] != applicant:
-        return
+def show_letter(text, label, note=""):
+    """The letter on the left, and the real reasons beside it."""
     page, checked = st.columns([3, 2], gap="large")
     with page:
-        if saved["why_template"]:
-            st.info(f"{saved['why_template']} This letter was made from a template, not by AI.", icon=":material/info:")
-            st.caption("Sample letter made from a template. Not a legal notice.")
-        else:
-            st.caption("Sample letter written by AI. Not a legal notice.")
+        if note:
+            st.info(note, icon=":material/info:")
+        st.caption(label)
         with st.container(border=True):
-            st.html(f'<div class="letter">{escape(saved["text"])}</div>')
+            st.html(f'<div class="letter">{escape(text)}</div>')
     with checked:
-        if not check(saved["text"], reasons):
+        if not check(text, reasons):
             st.success("**Checked: the reasons match the score**", icon=":material/verified:")
         st.markdown("The real reasons, chosen by the scorecard:\n" + "\n".join(f"- {LABELS[name]}" for name in reasons))
         st.caption("Code checks each letter for missing or extra reasons, personal traits and made-up numbers. "
                    "It works from word lists, so it can miss things.")
+
+
+def show_new_letter(new):
+    """A letter asked for on this visit. A template is never called an AI letter."""
+    if new["why_template"]:
+        show_letter(new["text"], "Sample letter made from a template. Not a legal notice.",
+                    f"{new['why_template']} This letter was made from a template, not by AI.")
+    else:
+        show_letter(new["text"], "Sample letter written by AI. Not a legal notice.")
+
+
+def show_saved_letter(new):
+    """The letter the AI wrote earlier, unless a new one worked."""
+    if new and not new["why_template"]:
+        show_new_letter(new)
+    else:
+        show_letter(SAVED["letter"], "Written by AI earlier and checked against the real reasons. "
+                                     "Sample letter, not a legal notice.")
+
+
+def what_happened(new):
+    """A short note under the button, where the visitor is looking."""
+    if not new["why_template"]:
+        return "Your new letter is above."
+    if new["why_template"] == letter.FAILED_CHECKS:
+        return "The new letter did not pass our checks, so here is the letter the AI wrote earlier."
+    return "The AI is busy right now, so here is the letter it wrote earlier."  # slow, busy or out of free letters
+
+
+def decline_letter():
+    """Client 3 has a saved letter. A client the visitor changed has none, so a button asks for one."""
+    has_saved = SAVED["client"] == applicant and SAVED["reasons"] == reasons and not check(SAVED["letter"], reasons)
+    new = st.session_state.get("letter")
+    if new and new["for"] != applicant:  # the facts changed, so an old letter no longer fits
+        new = None
+    show = show_saved_letter if has_saved else show_new_letter
+
+    place = st.empty()  # the letter stays on screen here while a new one is being written
+    if has_saved or new:
+        with place.container():
+            show(new)
+    if st.button("Write a new one live" if has_saved else "Write the decline letter", key="write"):
+        with st.spinner("Writing the letter. This can take about 20 seconds."):
+            text, why_template = get_letter(reasons)
+        new = st.session_state["letter"] = {"for": applicant, "text": text, "why_template": why_template}
+        with place.container():
+            show(new)
+    if has_saved and new:
+        st.info(what_happened(new))
+    st.caption("The AI (Google Gemini) sees only the decision and general reasons, never the facts about the client.")
 
 
 # ---------- Who is being shown, and their score ----------

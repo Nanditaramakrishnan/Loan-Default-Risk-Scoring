@@ -17,6 +17,8 @@ DESCRIPTIONS = {
     "total_acc": "You have had fewer credit accounts than we would like.",
 }
 
+FAILED_CHECKS = "The AI's letters did not pass our checks."  # why a template was used
+
 RULES = f"""You write short letters for {cfg.LENDER}, a made-up lender, telling a person their loan was declined.
 Write a polite, kind letter in simple words, under 150 words. Start with "Dear Applicant," and end with "{cfg.LENDER}".
 Say clearly that we cannot approve the loan.
@@ -64,4 +66,4 @@ def write_letter(key, reasons):
         problems = check(letter, reasons)
         if not problems:
             return letter, None
-    return template(reasons), "The AI's letters did not pass our checks."
+    return template(reasons), FAILED_CHECKS
