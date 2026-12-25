@@ -193,6 +193,23 @@ THIRD_BAD = [
 ]
 
 
+# ---------- Fourth set: how the real AI said it looked at an application. Only the plain ways are fine ----------
+def looked(words):
+    return START + words + " Your income and credit score are low, and there are recent credit checks." + END
+
+
+FOURTH_GOOD = [(INCOME, looked(words)) for words in (
+    "After looking at your application, we made this decision.", "After looking at your request, we made this decision.",
+    "We have looked at your application.")]
+FOURTH_BAD = [(words, "person reviewing", INCOME, looked(words)) for words in (
+    "We have carefully looked at your request.", "After carefully looking at your application, we made this decision.",
+    "After carefully reviewing your application, we made this decision.", "We looked closely at your request.",
+    "We have carefully reviewed your application.", "We have reviewed your application.",
+    "After reviewing your application, we made this decision.", "We took a close look at your application.",
+    "We looked at your application with great care.", "We looked long and hard at your application.",
+    "We looked at your application thoroughly.", "We looked very carefully at your application.")]
+
+
 def run(title, good, bad):
     """Check two lists of letters, and count how many the checker gets right."""
     print(f"\n{title}\n  Good letters, which should pass:")
@@ -216,6 +233,7 @@ if __name__ == "__main__":
     run("FIRST SET, used to improve the checker", GOOD, BAD)
     run("SECOND SET, new letters", NEW_GOOD, NEW_BAD)
     run("THIRD SET, for the newer rules", THIRD_GOOD, THIRD_BAD)
+    run("FOURTH SET, looking at an application", FOURTH_GOOD, FOURTH_BAD)
     # The template must always pass, whatever the reasons are
     groups = [group for size in (1, 2, 3) for group in combinations(DESCRIPTIONS, size)]
     failed = [group for group in groups if check(template(group), group)]

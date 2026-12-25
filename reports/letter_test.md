@@ -126,6 +126,12 @@ The test script is [app/test_real_letters.py](../app/test_real_letters.py). The 
 - **Three letters is far too few to say the problem is gone.** The checker is there to catch it if it comes back.
 - **The checker is stricter, not perfect.** On 18 new hand-written letters, the new rules got 12 right on their first run and let 5 of 13 bad ones through. We then improved them, so today's score of 18 out of 18 looks better than it should.
 
+## One more change, after these 3 letters
+
+- **We made the ban cover every version of the phrase,** such as "carefully looked at", "after carefully looking at", "carefully reviewing" and "looked closely at". Plain "after looking at your application" is allowed.
+- We ran the new checker on the 25 old letters as a check of the checker. It blocks 16 of them: every one that says "carefully", "closely", "reviewed" or "at this time". The other 9 pass. **The first test's result does not change,** because those letters were made and checked under the old rules.
+- The 3 new letters still pass. **We have not yet asked the real AI for a letter with this last version of the instructions.**
+
 ## Why one call took 142 seconds
 
 - **The Mac was asleep.** Its own log shows it slept for 119 seconds during that call. The Gemini library was not retrying: with a pretend Google, each request was sent only once.

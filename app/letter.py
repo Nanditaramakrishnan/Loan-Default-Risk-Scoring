@@ -30,7 +30,9 @@ Give every reason in the list, close to its own wording, and no other reason. Do
 the person, or say that something was not a reason.
 Do not blame the person or give advice. Do not promise anything about the future.
 Do not write "at this time", or anything else that hints the answer could be yes later.
-Do not write "carefully reviewed", or say that anyone read, reviewed, looked at or considered the application.
+Do not say that anyone reviewed or considered the application, or that it was looked at carefully or closely. For
+example, never write "carefully reviewed", "carefully reviewing", "carefully looked at", "after carefully looking at" or
+"looked closely at". Plain "after looking at your application" is fine.
 Do not write any numbers, not even as words. Do not count the reasons.
 Do not mention laws, rights, contact details, or personal traits such as age, race, sex, religion or family.
 Write plain text only, with no headings, no brackets and no blanks to fill in."""

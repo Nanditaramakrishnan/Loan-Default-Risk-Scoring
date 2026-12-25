@@ -50,8 +50,9 @@ BANNED = {
         r"|currently (?:unable|not|cannot|can't)|(?:cannot|can't|not) currently|\bfuture\b|\blater\b|next time"
         r"|try again|re-?apply|apply(?:ing)? again|(?:if|once|when|until) your|welcome to apply|look forward"
         r"|come back|\bnot yet\b|another day|\bhope to\b|things change",
-    "a person reviewing it": r"\bcareful(?:ly)?\b|\bclosely\b|\breview\w*|our (?:team|staff|experts?)|\bofficers?\b|\bthought\b"
-        r"|(?:look\w*|read\w*|consider\w*|assess\w*|stud(?:y|ied)|examin\w*|evaluat\w*|went)(?: \w+){0,2}"
+    "a person reviewing it": r"\bcareful(?:ly)?\b|with (?:great )?care\b|\bclosely\b|\bcloser? look|\bthorough\w*|\breview\w*"
+        r"|our (?:team|staff|experts?)|\bofficers?\b|\bthought\b"
+        r"|(?:look\w*(?! at)|read\w*|consider\w*|assess\w*|stud(?:y|ied)|examin\w*|evaluat\w*|went)(?: \w+){0,4}"  # plain "looked at" is fine
         r" (?:your|the|this) (?:loan )?(?:application|request|form|details)",
     "blame": r"your (?:own )?fault|careless\w*|irresponsib\w*|reckless\w*|you (?:have )?failed|you should have"
         r"|(?:bad|poor) (?:habits|choices|decisions)",
