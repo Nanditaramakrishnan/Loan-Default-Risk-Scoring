@@ -1,27 +1,29 @@
 # Can the AI write a fair decline letter?
 
-**Short answer: all 16 letters we got were accurate, but the test is not finished.** Google's free limit stopped it at 16 of the planned 25. Every letter gave the right reasons and no others, and all 16 passed our checker on the first try.
+**Short answer: yes, all 25 letters were accurate, but often no letter came back.** Every letter gave the right reasons and no others, and all 25 passed our checker on the first try. But 13 of the 38 calls to Google gave no letter.
 
 **This does not show that the checker catches bad letters,** because the AI did not write any clearly bad ones here.
 
 | | |
 |---|---|
-| Date | 24 December 2026 |
+| Date | 24 December 2026 (letters 1 to 16) and 25 December 2026 (letters 17 to 25) |
 | Model | `gemini-helium`, on Google's free tier |
 | Letters planned | 25 |
-| Letters written | 16 |
-| Passed the checker | 16 |
+| Letters written | 25 |
+| Passed the checker | 25 |
 | Blocked by the checker | 0 |
-| Clearly bad letters the checker missed | 0 (1 borderline, see below) |
+| Clearly bad letters the checker missed | 0 (5 borderline, see below) |
 | Good letters wrongly blocked | 0 |
+| Calls to Google that gave no letter | 13 of 38 |
 
 ## How we tested
 
 - We picked 25 different applicants from the 4,491 in the 2015 data who scored below 560, using a fixed random seed (2015). They are 36-month loans. "Declined" means our rule would decline them. Lending Club had approved them.
 - The AI was sent only what the website sends: the decision and up to three general reasons. It got no numbers and no facts about anyone.
 - Each letter is the AI's **first** full answer. The website gives a blocked letter a second try, but this test did not.
-- The prompt and the checker were not changed during the test.
-- After the checker, Claude (the AI coding assistant used to build this project) read all 16 letters and compared each with the real reasons. **No person has reviewed them all yet.**
+- The prompt, the checker and the applicants stayed the same on both days.
+- When a call gave no letter, we asked again later for the same applicant. No finished letter was replaced.
+- After the checker, Claude (the AI coding assistant used to build this project) read all 25 letters and compared each with the real reasons. **No person has reviewed them all yet.**
 
 ## What the reading found
 
@@ -34,25 +36,28 @@
 
 Smaller points:
 
-- **One letter says "at this time" (borderline).** "We cannot approve the loan at this time" is not a promise, but it may hint that a later answer could be yes. Our checker does not look for this phrase.
-- **Six letters say the application was "carefully" reviewed or looked at.** That is a polite phrase the AI added. In truth, a points score made the decision.
-- **One reason may confuse people:** "the purpose of the loan is linked to higher risk in past loans". That wording is ours, not the AI's. It is in 9 of the 16 letters.
+- **Five letters say "at this time" (borderline).** "We cannot approve the loan at this time" is not a promise, but it may hint that a later answer could be yes. Our checker does not look for this phrase.
+- **Ten letters say the application was "carefully" reviewed or looked at,** and one more says "looked closely". These are polite phrases the AI added. In truth, a points score made the decision.
+- **One reason may confuse people:** "the purpose of the loan is linked to higher risk in past loans". That wording is ours, not the AI's. It is in 12 of the 25 letters.
 - **The letters are very alike.** They stay close to our own wording, which keeps them accurate.
 
 ## The bigger problem: getting a letter at all
 
-The test made 21 calls to Google:
+The test made 38 calls to Google:
 
-| What happened | Calls |
-|---|---|
-| A letter came back | 16 |
-| Too slow: longer than the 25 seconds the website waits | 2 |
-| Google was busy (error 503) | 2 |
-| Limit reached (error 429), so we stopped | 1 |
+| What happened | 24 Dec | 25 Dec | Total |
+|---|---|---|---|
+| A letter came back | 16 | 9 | **25** |
+| Too slow: longer than the 25 seconds the website waits | 2 | 7 | **9** |
+| Google was busy (error 503) | 2 | 1 | **3** |
+| Limit reached (error 429) | 1 | 0 | **1** |
+| **All calls** | **21** | **17** | **38** |
 
-- **Before the limit, 4 of 20 calls gave no letter.** On the website, each of those visitors would have seen the template letter.
-- **Letters are slow.** Of the 14 we timed, the middle one took 16.6 seconds.
-- **The website allows 30 AI letters a day, which looks too high.** Google stopped us after 16 test letters, plus one we made on the website just before. We do not know if this was a daily limit or a shorter one.
+- **13 of 38 calls gave no letter.** On the website, those visitors would have seen the saved AI letter (Client 3) or the labelled template (a changed client).
+- **The failures came in groups.** On 25 December, five calls in a row for applicant 23 were too slow, so the test stopped by its own rule. We waited 10 minutes and carried on, and the last three letters came back at once.
+- **Speed changes a lot.** Of the 23 letters we timed, the middle one took 15.4 seconds. The fastest took 3.2 seconds and the slowest 22.6.
+- **One slow call lasted 142 seconds,** although we set a 25-second limit. We do not know why yet. A website visitor could face the same wait.
+- **We still do not know Google's exact limit.** It stopped us on 24 December after 16 test letters, plus one made on the website just before. On 25 December we made 17 calls and did not hit it. The website allows 30 AI letters a day, which may be too high.
 
 ## Three example letters
 
@@ -69,24 +74,25 @@ The test made 21 calls to Google:
 > Sincerely,
 > Sample Lender
 
-**Borderline (passed).** Real reasons: credit score, yearly income, loan size. The words "at this time" are the problem.
+**Borderline (passed).** Real reasons: credit score, loan reason, yearly income. It has all three smaller problems: "carefully", "at this time" and the unclear loan reason.
 
 > Dear Applicant,
 >
-> Thank you for applying for a loan with us. We have reviewed your application, and we are sorry to let you know that we cannot approve the loan at this time.
+> Thank you for applying for a loan with us. We have carefully reviewed your application, and we are sorry to let you know that we cannot approve the loan at this time.
 >
-> We made this decision because your credit score is lower than we would like, your yearly income is lower than we would like, and the loan is large compared with your income.
+> We made this decision because your credit score is lower than we would like, the purpose of the loan is linked to higher risk in past loans, and your yearly income is lower than we would like.
 >
-> We know this is disappointing news, and we appreciate your interest in Sample Lender.
+> We appreciate your interest and wish you all the best.
 >
+> Sincerely,
 > Sample Lender
 
 **Blocked.** There is no example, because no letter was blocked.
 
 ## Limits
 
-- **16 letters is a small test,** and 9 are still to do. A rare mistake could easily be missed.
-- **Only six of the nine scorecard facts came up as reasons.** Home, years in job and credit accounts were never tested. Debt payments came up once.
+- **25 letters is a small test.** A rare mistake could easily be missed.
+- **Only six of the nine scorecard facts came up as reasons.** Home, years in job and credit accounts were never tested. Debt payments came up only three times.
 - **The checker works from word lists, so it can miss things.** On hand-written letters it had not seen before, it got 13 of 18 right and let 4 of 12 bad ones through. It was improved after that. See [app/test_letters.py](../app/test_letters.py).
 
-To finish the test when the limit resets, run `.venv/bin/python test_real_letters.py` from the `app` folder. It carries on from letter 17. The applicants are picked by [src/pick_letter_applicants.py](../src/pick_letter_applicants.py).
+The test script is [app/test_real_letters.py](../app/test_real_letters.py). The applicants are picked by [src/pick_letter_applicants.py](../src/pick_letter_applicants.py).
