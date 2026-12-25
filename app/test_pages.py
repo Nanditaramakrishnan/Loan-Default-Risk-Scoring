@@ -220,6 +220,14 @@ def shows(page, words):
     return any(words in (getattr(part, "value", None) or str(part.proto)) for part in parts)
 
 
+# After 10 letters in a day the AI is not asked again, whoever is visiting, and the saved letter stays
+assert limits.LETTERS_PER_DAY == 10
+for visitor in range(10):
+    assert len(write_with([GOOD_LETTER])[1]) == 1
+page, calls = write_with([GOOD_LETTER])
+assert calls == [] and shows(page, BUSY) and shows(page, SAVED_LABEL) and not shows(page, TEMPLATE_LABEL)
+limits.LETTERS_PER_DAY = 1000  # the tests below need more letters than that
+
 # The old wording is gone, and the new wording is in the template
 assert letter.DESCRIPTIONS["purpose"] == "In the past, loans for this purpose were paid back less often."
 assert letter.DESCRIPTIONS["purpose"] in letter.template(REASONS)
