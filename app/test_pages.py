@@ -1,6 +1,7 @@
 """Open every page and click around, without a browser.  Run:  python app/test_pages.py"""
 import json
 import re
+import time
 from pathlib import Path
 
 from streamlit.testing.v1 import AppTest
@@ -219,13 +220,17 @@ def shows(page, words):
     return any(words in (getattr(part, "value", None) or str(part.proto)) for part in parts)
 
 
+# The old wording is gone, and the new wording is in the template
+assert letter.DESCRIPTIONS["purpose"] == "In the past, loans for this purpose were paid back less often."
+assert letter.DESCRIPTIONS["purpose"] in letter.template(REASONS)
+
 # The saved letter is for Client 3's exact facts and real reasons, passes the checker and is not the template
 assert SAVED["client"] == CLIENTS[2] and SAVED["reasons"] == REASONS
 assert check(SAVED["letter"], REASONS) == [] and SAVED["letter"] != letter.template(REASONS)
 
 # Client 3: the saved letter shows straight away, without asking the AI
 page, calls = write_with([GOOD_LETTER], clicks=0)
-assert calls == [] and shows(page, SAVED_LABEL) and shows(page, "We carefully looked over your request")
+assert calls == [] and shows(page, SAVED_LABEL) and shows(page, "Dear Applicant")
 assert page.button(key="write").label == "Write a new one live" and not shows(page, TEMPLATE_LABEL)
 
 # A new letter that works replaces it, also when the first try was bad
@@ -237,10 +242,28 @@ for answers, tries in [([GOOD_LETTER], 1), ([BAD_LETTER, GOOD_LETTER], 2)]:
 for answers, tries, note in [([RuntimeError("test-key-not-real")], 1, BUSY), ([BAD_LETTER], 2, "did not pass our checks"),
                              ([""], 2, "did not pass our checks")]:
     page, calls = write_with(answers)
-    assert len(calls) == tries and shows(page, note) and shows(page, SAVED_LABEL) and shows(page, "We carefully looked")
+    assert len(calls) == tries and shows(page, note) and shows(page, SAVED_LABEL) and shows(page, "Dear Applicant")
     assert not shows(page, TEMPLATE_LABEL) and not shows(page, "70 years") and not shows(page, "test-key-not-real")
 page, calls = write_with([GOOD_LETTER], clicks=limits.LETTERS_PER_VISIT + 1)
 assert len(calls) == limits.LETTERS_PER_VISIT and shows(page, BUSY) and shows(page, SAVED_LABEL)
+
+# If the AI never answers, or the tries together take too long, the page stops waiting on time and keeps the saved letter
+def slow(seconds, answer):
+    def stand_in(key, reasons, problems=()):
+        time.sleep(seconds)
+        return answer
+    return stand_in
+
+
+real_limit, limits.TIMEOUT_SECONDS = limits.TIMEOUT_SECONDS, 2  # 2 seconds here, so the test is quick
+for seconds, answer in [(60, GOOD_LETTER), (1.5, BAD_LETTER)]:
+    page, _ = write_with([GOOD_LETTER], clicks=0)
+    letter.ask_ai = slow(seconds, answer)
+    start = time.monotonic()
+    page.button(key="write").click().run()
+    assert 1.9 < time.monotonic() - start < 3.5 and not page.exception
+    assert shows(page, BUSY) and shows(page, SAVED_LABEL) and not shows(page, TEMPLATE_LABEL)
+limits.TIMEOUT_SECONDS = real_limit
 
 # A changed client: no saved letter, and a template that is never called an AI letter
 page, calls = write_with([GOOD_LETTER], clicks=0, client=CHANGED)

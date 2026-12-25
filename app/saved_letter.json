@@ -1,6 +1,6 @@
 {
-  "about": "A real AI letter for the made-up Client 3. Copied from the website, not edited.",
-  "written_on": "2026-12-24",
+  "about": "A real AI letter for the made-up Client 3, from app/test_new_wording.py. Copied, not edited.",
+  "written_on": "2026-12-25",
   "model": "gemini-helium",
   "client": {
     "fico_range_low": 670,
@@ -18,5 +18,5 @@
     "inq_last_6mths",
     "purpose"
   ],
-  "letter": "Dear Applicant,\n\nThank you for asking us for a loan. We carefully looked over your request, and we are sorry to tell you that we cannot approve the loan.\n\nWe made this choice for the following reasons: your credit score is lower than we would like, there are recent credit checks on your record, and the purpose of the loan is linked to higher risk in past loans.\n\nWe appreciate your interest and wish you well.\n\nSincerely,\nSample Lender"
+  "letter": "Dear Applicant,\n\nThank you for your application. We are sorry to tell you that we cannot approve your loan.\n\nWe made this decision because your credit score is lower than we would like. Also, there are recent credit checks on your record. In addition, in the past, loans for this purpose were paid back less often.\n\nWe know this is disappointing news, and we wish you all the best.\n\nSincerely,\nSample Lender"
 }

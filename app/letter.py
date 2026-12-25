@@ -1,4 +1,8 @@
 """Write the decline letter. Code picks the reasons, the AI only puts them into words, and code checks the result."""
+import time
+from queue import Empty, Queue
+from threading import Thread
+
 from google import genai
 
 import letter_settings as cfg
@@ -11,7 +15,7 @@ DESCRIPTIONS = {
     "dti": "Your debt payments are high compared with your income.",
     "inq_last_6mths": "There are recent credit checks on your record.",
     "loan_to_income": "The loan is large compared with your income.",
-    "purpose": "The purpose of the loan is linked to higher risk in past loans.",
+    "purpose": "In the past, loans for this purpose were paid back less often.",
     "home_ownership": "Your housing situation is linked to higher risk in past loans.",
     "emp_years": "Your time in your current job is shorter than we would like, or was not given.",
     "total_acc": "You have had fewer credit accounts than we would like.",
@@ -25,6 +29,8 @@ Say clearly that we cannot approve the loan.
 Give every reason in the list, close to its own wording, and no other reason. Do not mention anything else about
 the person, or say that something was not a reason.
 Do not blame the person or give advice. Do not promise anything about the future.
+Do not write "at this time", or anything else that hints the answer could be yes later.
+Do not write "carefully reviewed", or say that anyone read, reviewed, looked at or considered the application.
 Do not write any numbers, not even as words. Do not count the reasons.
 Do not mention laws, rights, contact details, or personal traits such as age, race, sex, religion or family.
 Write plain text only, with no headings, no brackets and no blanks to fill in."""
@@ -45,6 +51,26 @@ def ask_ai(key, reasons, problems=()):
     return (answer.output_text or "").strip()
 
 
+def ask_in_time(key, reasons, problems, seconds):
+    """Ask the AI, but never wait longer than this. Returns None if it failed or took too long.
+
+    The library's own limit starts again each time a bit of the reply arrives, so a slow reply could go on and on.
+    Here the AI is asked in the background, and we stop waiting when the time is up."""
+    answers = Queue()
+
+    def ask():
+        try:
+            answers.put(ask_ai(key, reasons, problems))
+        except Exception:  # any failure means "unavailable". The error is not shown or logged, to protect the key.
+            answers.put(None)
+
+    Thread(target=ask, daemon=True).start()
+    try:
+        return answers.get(timeout=max(seconds, 0))
+    except Empty:
+        return None
+
+
 def template(reasons):
     """A plain letter that needs no AI."""
     listed = "\n".join(f"- {DESCRIPTIONS[name]}" for name in reasons)
@@ -57,11 +83,10 @@ def write_letter(key, reasons):
     """Return the letter, and why a template was used (None if the AI wrote it)."""
     if not key or key == cfg.PLACEHOLDER:
         return template(reasons), "The AI is not set up yet."
-    problems = []
+    problems, stop_at = [], time.monotonic() + cfg.TIMEOUT_SECONDS  # one time limit for all the tries together
     for _ in range(cfg.TRIES):
-        try:
-            letter = ask_ai(key, reasons, problems)
-        except Exception:  # any failure means "unavailable". The error is not shown or logged, to protect the key.
+        letter = ask_in_time(key, reasons, problems, stop_at - time.monotonic())
+        if letter is None:
             return template(reasons), "The AI is not available right now."
         problems = check(letter, reasons)
         if not problems:

@@ -96,3 +96,41 @@ The test made 38 calls to Google:
 - **The checker works from word lists, so it can miss things.** On hand-written letters it had not seen before, it got 13 of 18 right and let 4 of 12 bad ones through. It was improved after that. See [app/test_letters.py](../app/test_letters.py).
 
 The test script is [app/test_real_letters.py](../app/test_real_letters.py). The applicants are picked by [src/pick_letter_applicants.py](../src/pick_letter_applicants.py).
+
+---
+
+# A separate small test, after we changed the wording
+
+**All 3 new letters were accurate and used none of the old wording.** Everything above is the first test, with the old wording. These 3 letters are not part of the 25.
+
+## What we changed (25 December 2026)
+
+- **The AI is now told** not to write "at this time" or "carefully reviewed", not to hint at a later yes, and not to say that anyone reviewed the application. The checker blocks these too.
+- **Our loan purpose reason** now says: "In the past, loans for this purpose were paid back less often." We checked this first. Seven loan purposes can appear as a main reason. Each was paid back less often than all other loans in 2007 to 2013, in 2014 and in 2015. The smallest gap was for buying a house in 2007 to 2013: 87.4% against 87.6%. See [src/check_loan_purpose.py](../src/check_loan_purpose.py).
+- **The website now stops waiting after 25 seconds in total,** for all tries together.
+
+## Results
+
+| | |
+|---|---|
+| Letters planned | up to 5 |
+| Letters written | 3 (Client 3, and applicants 22 and 23 from the first test) |
+| Letters using the loan purpose reason | 3 |
+| Passed the new checker | 3 |
+| Wrong, missing or extra reasons | 0 |
+| "At this time", "carefully reviewed" or similar | 0 |
+| Calls to Google | 4 (3 letters, then the limit) |
+
+- **We chose the applicants on purpose.** The old letters for 22 and 23 had both "at this time" and "carefully reviewed", so this is not a random pick.
+- Claude read all 3 letters. The letter for Client 3 is now the one website visitors see first.
+- **Three letters is far too few to say the problem is gone.** The checker is there to catch it if it comes back.
+- **The checker is stricter, not perfect.** On 18 new hand-written letters, the new rules got 12 right on their first run and let 5 of 13 bad ones through. We then improved them, so today's score of 18 out of 18 looks better than it should.
+
+## Why one call took 142 seconds
+
+- **The Mac was asleep.** Its own log shows it slept for 119 seconds during that call. The Gemini library was not retrying: with a pretend Google, each request was sent only once.
+- **We also found a real weakness.** The library's 25-second limit starts again whenever a bit of the reply arrives. A pretend reply that trickled in took 39 seconds. The new limit on the website stops this.
+
+## Google's limit
+
+On 25 December, the limit came after 20 calls that day. On 24 December, it came after 20 test calls and at least one on the website. This looks like a limit of about 20 calls a day, but we have not confirmed it. If so, the website's own limit of 30 letters a day is too high.

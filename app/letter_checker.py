@@ -19,7 +19,8 @@ FACTS = {
                       rf"|{RELATIVE}[^.;,\n]{{0,15}}{INCOME})",
     "dti": r"\bdebts?\b|\byou (?:already |still )?owe|existing (?:re)?payments|monthly (?:re)?payments",
     "purpose": r"\b(?:purpose|reason)s? (?:of|for|behind) (?:the |your |this |a )?(?:loan|borrowing)|loan purpose"
-               r"|(?:purpose|reason) (?:that )?you (?:gave|chose|stated|listed)|loans? for this (?:purpose|reason)"
+               r"|(?:purpose|reason) (?:that )?you (?:gave|chose|stated|listed)"
+               r"|loans? (?:\w+ )?for (?:this|that|the same|your|similar)(?: \w+){0,2} (?:purpose|reason)"
                r"|(?:want|plan|planned|need)\w* to use the (?:loan|money)|what the (?:loan|money) (?:is|was) for",
     "home_ownership": r"\bhous(?:e|ing)\b|homeowner|home ownership|\brent\w*|mortgage|\byour home\b|living situation",
     "emp_years": r"\bjobs?\b|\bemploy\w*|work history|current (?:role|position)",
@@ -45,12 +46,20 @@ BANNED = {
     "contact details": r"@|https?:|www\.|\bcall us\b|\bphone\b|\be-?mail\b|\[|\]",
     "a promise": r"guarantee\w*|\bpromise\w*|\bwill (?:be approved|approve|qualify|accept)|you will (?:get|receive)"
         r"|would (?:approve|be approved)|say yes",
+    "a hint of a later yes": r"\bthis time\b|at this point|at the moment|at present|right now|for now|time being"
+        r"|currently (?:unable|not|cannot|can't)|(?:cannot|can't|not) currently|\bfuture\b|\blater\b|next time"
+        r"|try again|re-?apply|apply(?:ing)? again|(?:if|once|when|until) your|welcome to apply|look forward"
+        r"|come back|\bnot yet\b|another day|\bhope to\b|things change",
+    "a person reviewing it": r"\bcareful(?:ly)?\b|\bclosely\b|\breview\w*|our (?:team|staff|experts?)|\bofficers?\b|\bthought\b"
+        r"|(?:look\w*|read\w*|consider\w*|assess\w*|stud(?:y|ied)|examin\w*|evaluat\w*|went)(?: \w+){0,2}"
+        r" (?:your|the|this) (?:loan )?(?:application|request|form|details)",
     "blame": r"your (?:own )?fault|careless\w*|irresponsib\w*|reckless\w*|you (?:have )?failed|you should have"
         r"|(?:bad|poor) (?:habits|choices|decisions)",
     "a reason that did not count": r"\bnot (?:a|the|one of the|part of the) (?:reason|factor|problem|concern|issue)"
         r"|(?:did|does) not (?:affect|count|matter)|no (?:effect|part|bearing|impact)|nothing to do with",
     "a reason the wrong way round": r"(?:credit (?:score|rating)|income) (?:is|was) (?:too |very |so )?(?:high|strong|good)\b"
-        r"|debts? (?:is|are|was|were) (?:too |very |so )?(?:low|small)|loan (?:is|was) (?:too |very |so )?(?:low|small)",
+        r"|debts? (?:is|are|was|were) (?:too |very |so )?(?:low|small)|loan (?:is|was) (?:too |very |so )?(?:low|small)"
+        r"|(?:paid back|repaid) more often",
     "good news": r"congratulations|(?:pleased|happy) to (?:offer|approve|tell)|(?:has been|is|was) approved",
 }
 NUMBERS = (r"\d[\d,.]*|%|\bper ?cent\b|\b(?:two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|twenty|thirty"

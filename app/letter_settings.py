@@ -5,7 +5,7 @@
 MODEL = "gemini-helium"
 THINKING = "low"        # a short letter needs little thinking
 MAX_TOKENS = 2000       # includes the model's thinking
-TIMEOUT_SECONDS = 25
+TIMEOUT_SECONDS = 25    # the longest a visitor waits, for all tries together
 
 # Limits, so visitors cannot use up the free quota. My own choices: Google shows the real
 # quota only inside your account, at https://aistudio.google.com/rate-limit

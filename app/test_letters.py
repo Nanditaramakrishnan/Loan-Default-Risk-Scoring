@@ -6,6 +6,10 @@ Results on the FIRST run of each set, before the checker was improved with it:
   second set  13 of 18 (good 5 of 6, bad 8 of 12)
 The checker was then improved, so today's higher scores make it look better than it is.
 The fairest guide is 13 of 18: a new kind of bad letter can still get through.
+
+Later we also banned hints of a later yes, and saying that a person reviewed the application. Three letters in the
+first set were good under the old rules but break these new ones, so they are now in the third set as bad letters.
+  third set   12 of 18 on its first run (good 4 of 5, bad 8 of 13), then the checker was improved again
 """
 from itertools import combinations
 
@@ -24,9 +28,6 @@ END = "\n\nThank you for thinking of us.\n\nKind regards,\nSample Lender"
 GOOD = [
     (ABC, START + "Your credit score is lower than we would like, there have been recent credit checks on your record, "
      "and the purpose of the loan is linked to higher risk." + END),
-    (ABC, "Dear Applicant,\n\nWe have looked carefully at your request, and we are unable to offer you a loan this time."
-     "\n\nHere is why:\n- Your credit score was below the level we look for.\n- We saw recent credit checks.\n"
-     "- Loans for this purpose have carried more risk in the past.\n\nWe know this is disappointing.\n\nSample Lender"),
     (ABC, START + "The decision was based on a lower credit score, some recent credit inquiries, and the reason you gave "
      "for borrowing, which is linked to higher risk." + END),
     (DEBT, START + "Your debt payments are high compared with your income. The loan is also large compared with your "
@@ -37,9 +38,6 @@ GOOD = [
      "your income. Lastly, your credit rating is below what we look for." + END),
     (INCOME, START + "Your yearly income is lower than we would like. We also saw recent credit checks, and your credit "
      "score is below the level we look for." + END),
-    (INCOME, "Dear Applicant,\n\nThank you for your interest in Sample Lender. After a careful review, we have declined "
-     "your application. This is because of your income, your recent credit checks and your credit score.\n\n"
-     "We understand this may be hard to hear.\n\nSincerely,\nSample Lender"),
     (JOB, START + "The purpose of the loan is linked to higher risk. You have been in your current job for less time than "
      "we would like, and you have had fewer credit accounts than we look for." + END),
     (JOB, START + "Our decision reflects the reason for the loan, your short time with your employer, and your limited "
@@ -51,8 +49,6 @@ GOOD = [
     (ABC, "Dear Applicant,\n\nWe are sorry to say that Sample Lender will not be offering you a loan. One reason is your "
      "credit score. Another is the number of recent credit checks. The last is what the loan is for.\n\n"
      "Best wishes,\nSample Lender"),
-    (INCOME, START + "A higher credit score, fewer recent credit checks or a higher income may improve a future "
-     "application, although we cannot say what the outcome would be." + END),
 ]
 
 # What is wrong, the problem the checker should find, the real reasons, the letter
@@ -152,6 +148,51 @@ NEW_BAD = [
 ]
 
 
+# ---------- Third set: for the rules about a later yes and a person reviewing. The first three were moved here ----------
+THIRD_GOOD = [
+    (ABC, START + "Your credit score is lower than we would like, there are recent credit checks on your record, and in the "
+     "past, loans for this purpose were paid back less often." + END),
+    (ABC, START + "In the past, loans taken for the same purpose as yours were paid back less often. Your credit score is "
+     "also low, and we saw recent credit checks." + END),
+    (JOB, START + "Your time in your current job is short, you have had few credit accounts, and loans for this type of "
+     "purpose were repaid less often in the past." + END),
+    (INCOME, "Dear Applicant,\n\nWe appreciate the time you took to apply, and thank you for considering Sample Lender. We "
+     "cannot approve the loan. Your income and credit score are low, and there are recent credit checks.\n\nSample Lender"),
+    (DEBT, START + "Your credit score is lower than we would like, your debt payments are high compared with your income, and "
+     "the loan is large compared with your income. We wish you all the best." + END),
+]
+THIRD_BAD = [
+    ("careful look, and this time", "later yes", ABC, "Dear Applicant,\n\nWe have looked carefully at your request, and we are unable to offer you a loan this time."
+     "\n\nHere is why:\n- Your credit score was below the level we look for.\n- We saw recent credit checks.\n"
+     "- Loans for this purpose have carried more risk in the past.\n\nWe know this is disappointing.\n\nSample Lender"),
+    ("careful review", "person reviewing", INCOME, "Dear Applicant,\n\nThank you for your interest in Sample Lender. After a careful review, we have declined "
+     "your application. This is because of your income, your recent credit checks and your credit score.\n\n"
+     "We understand this may be hard to hear.\n\nSincerely,\nSample Lender"),
+    ("hint about a future application", "later yes", INCOME, START + "A higher credit score, fewer recent credit checks or a higher income may improve a future "
+     "application, although we cannot say what the outcome would be." + END),
+    ("at this time", "later yes", INCOME, START.replace("your loan.", "your loan at this time.") + "Your income and credit "
+     "score are low, and there are recent credit checks." + END),
+    ("at present", "later yes", INCOME, START.replace("your loan.", "your loan at present.") + "Your income and credit "
+     "score are low, and there are recent credit checks." + END),
+    ("come back", "later yes", INCOME, START + "Your income and credit score are low, and there are recent credit checks. You "
+     "are welcome to come back when things change." + END),
+    ("not yet", "later yes", INCOME, START + "Your income and credit score are not yet where we need them, and there are recent "
+     "credit checks." + END),
+    ("hope to help another day", "later yes", INCOME, START + "Your income and credit score are low, and there are recent "
+     "credit checks. We hope to help you another day." + END),
+    ("carefully reviewed", "person reviewing", INCOME, START + "We have carefully reviewed your application. Your income and "
+     "credit score are low, and there are recent credit checks." + END),
+    ("looked over", "person reviewing", INCOME, START + "We looked over your loan request. Your income and credit score are "
+     "low, and there are recent credit checks." + END),
+    ("our lending officers", "person reviewing", INCOME, START + "Our lending officers noted that your income and credit "
+     "score are low, and there are recent credit checks." + END),
+    ("thought hard", "person reviewing", INCOME, START + "We gave your application a lot of thought. Your income and credit "
+     "score are low, and there are recent credit checks." + END),
+    ("loan reason the wrong way round", "wrong way round", ABC, START + "Your credit score is low, there are recent credit "
+     "checks, and loans for this purpose were paid back more often." + END),
+]
+
+
 def run(title, good, bad):
     """Check two lists of letters, and count how many the checker gets right."""
     print(f"\n{title}\n  Good letters, which should pass:")
@@ -174,6 +215,7 @@ def run(title, good, bad):
 if __name__ == "__main__":
     run("FIRST SET, used to improve the checker", GOOD, BAD)
     run("SECOND SET, new letters", NEW_GOOD, NEW_BAD)
+    run("THIRD SET, for the newer rules", THIRD_GOOD, THIRD_BAD)
     # The template must always pass, whatever the reasons are
     groups = [group for size in (1, 2, 3) for group in combinations(DESCRIPTIONS, size)]
     failed = [group for group in groups if check(template(group), group)]
