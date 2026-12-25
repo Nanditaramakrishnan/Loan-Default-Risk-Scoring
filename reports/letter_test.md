@@ -139,4 +139,4 @@ The test script is [app/test_real_letters.py](../app/test_real_letters.py). The 
 
 ## Google's limit
 
-On 25 December, the limit came after 20 calls that day. On 24 December, it came after 20 test calls and at least one on the website. This looks like a limit of about 20 calls a day, but we have not confirmed it. If so, the website's own limit of 30 letters a day is too high.
+On 25 December, the limit came after 20 calls that day. On 24 December, it came after 20 test calls and at least one on the website. This looks like a limit of about 20 calls a day, but we have not confirmed it. If so, the website's old limit of 30 letters a day was too high, so we lowered it to 10. Each letter can use two calls.
