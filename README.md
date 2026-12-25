@@ -1,5 +1,19 @@
 # Credit Decision Toolkit
 
+**[Try the live website: Loan Rule Lab](https://loan-rule-lab.streamlit.app/)**
+
+[![Home page of Loan Rule Lab, asking "Would you lend to this person?" with two buttons, Say yes and Say no](reports/figures/website.png)](https://loan-rule-lab.streamlit.app/)
+
+If the site is asleep, click the button to wake it. It takes about a minute.
+
+**What you can do on the site**
+
+- **Meet three made-up clients.** Say yes or no to each loan, then see what the score says and why.
+- **Make your own rule.** Move a slider to choose how strict to be, and watch the people and the profit change.
+- **Test your rule.** Lock it, then see how it does on real loans from the next year.
+
+**What the AI does:** it only writes the decline letter. It never makes the decision, which comes from the scorecard. In [a test of 25 letters](reports/letter_test.md), all 25 gave the right reasons. But 13 of 38 calls to the AI gave no letter, so visitors see a saved letter first.
+
 **Which loans should a lender approve, and at what price?** I built a simple points-based scorecard and an approval rule on real Lending Club data, then tested the rule once on loans from a later year.
 
 ## Main result
@@ -113,6 +127,7 @@ You need Python 3.12 or newer, and a free Kaggle account for the data.
 |---|---|
 | `sql/` | Data checks, cleaning rules and analysis, numbered in order |
 | `src/` | Python scripts. Every setting is in `model_settings.py` |
+| `app/` | The live website, built with Streamlit. It uses only small totals, never single loans |
 | `reports/` | [Data quality](reports/data_quality.md), [loan rules](reports/loan_rules.md), [column guide](reports/column_guide.md), [exploration](reports/exploration.md), [model](reports/model_report.md), [money per loan](reports/money_per_loan.md), [approval line](reports/approval_line.md), [review group](reports/review_group.md), [final test](reports/final_test.md) and [pricing](reports/pricing_check.md) reports, plus charts |
 | `dashboard/` | The [answer key](dashboard/answer_key.md) for checking the dashboard. The export script also saves its two small data files here, which are never committed |
 | `data/` | The raw files and database. Never committed |
