@@ -3,7 +3,7 @@ import altair as alt
 import pandas as pd
 import streamlit as st
 
-from layout import ACCENT, DASHBOARD, GITHUB, GRAY
+from layout import ACCENT, DASHBOARD, GITHUB, GRAY, built_by
 
 # Total profit after costs, in millions of dollars (reports/final_test.md, 5% cost)
 PROFITS = {
@@ -48,7 +48,7 @@ if st.button("Loan Rule Lab", type="tertiary", key="home"):
     st.switch_page("home.py")
 st.title("About this project", anchor=False)
 st.write("I used real past loans to build a simple score that helps a lender decide who gets a loan.")
-st.caption("Built by Nandita Ramakrishnan")
+built_by()
 
 # ---------- Three numbers ----------
 cards = [("2.26M", "loans checked"), ("673K", "loans studied"), ("+\\$7.97M", "estimated extra profit in 2015")]

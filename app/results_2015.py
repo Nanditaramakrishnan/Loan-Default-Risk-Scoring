@@ -3,7 +3,7 @@ import altair as alt
 import pandas as pd
 import streamlit as st
 
-from layout import ACCENT, DASHBOARD, GITHUB, GRAY, INK, main_button, step_top
+from layout import ACCENT, DASHBOARD, GITHUB, GRAY, INK, built_by, main_button, step_top
 from rules import (NANDITAS_LINE, PRACTICE, TEST, against_nandita, look_back, money, results, why_profit_fell,
                    why_sentence)
 
@@ -102,3 +102,4 @@ with st.container(horizontal=True):
         st.switch_page("about.py")
     st.link_button("Tableau dashboard", DASHBOARD)
     st.link_button("GitHub", GITHUB)
+built_by()

@@ -143,6 +143,13 @@ for plan, years in PROFITS.items():
     assert f"| 5% (main case) | {rows[plan]} | {numbers} |" in report.replace("**", ""), plan
 print("The chart matches reports/final_test.md")
 
+# Step 3 and the About page each say once who built this, with both links
+BUILT_BY = ("Built by Nandita Ramakrishnan · [LinkedIn](https://www.linkedin.com/in/nandita-r) · "
+            "[Email](mailto:nandita.ramkrishnan@gmail.com)")
+for page in (open_page("about.py"), step("results_2015.py", rule={"line": 600, "fair": True})):
+    assert [text.value for text in page.caption].count(BUILT_BY) == 1 and words_on(page).count("Built by") == 1
+print("Step 3 and the About page show who built this, with both links")
+
 # The three clients: a question first, then the right score, words and next button
 page = open_page("check_applicant.py")
 expected = [(566, "too close to call", "Main reasons", "Next client"), (616, "yes", "Where points were lost", "Next client"),

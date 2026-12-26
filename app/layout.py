@@ -7,6 +7,8 @@ import streamlit as st
 DASHBOARD = ("https://public.tableau.com/app/profile/nandita.ramakrishnan/viz/"
              "Loanapprovaldashboard_17979994470270/Loanapprovaldashboard")
 GITHUB = "https://github.com/Nanditaramakrishnan/Loan-Default-Risk-Scoring"
+LINKEDIN = "https://www.linkedin.com/in/nandita-r"
+EMAIL = "nandita.ramkrishnan@gmail.com"
 ACCENT, GRAY, INK = "#257de0", "#b0b7c0", "#191919"
 PAID, NOT_PAID, SAID_NO = ACCENT, "#f47230", "#d3d8de"  # the colors of the person shapes
 
@@ -71,6 +73,11 @@ def people(groups, in_a_row, words, width="100%"):
     picture = b64encode(drawing.encode()).decode()
     st.html(f'<div class="people" style="max-width:{width}"><img alt="{escape(words)}" '
             f'src="data:image/svg+xml;base64,{picture}"></div>')
+
+
+def built_by():
+    """One small line: who made this, and how to reach her."""
+    st.caption(f"Built by Nandita Ramakrishnan · [LinkedIn]({LINKEDIN}) · [Email](mailto:{EMAIL})")
 
 
 def main_button(label, **options):
