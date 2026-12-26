@@ -6,7 +6,7 @@ import streamlit as st
 
 DASHBOARD = ("https://public.tableau.com/app/profile/nandita.ramakrishnan/viz/"
              "Loanapprovaldashboard_17979994470270/Loanapprovaldashboard")
-GITHUB = "https://github.com/Nanditaramakrishnan/Loan-Default-Risk-Scoring"
+GITHUB = "https://github.com/Nanditaramakrishnan/Loan-Rule-Lab"
 LINKEDIN = "https://www.linkedin.com/in/nandita-r"
 EMAIL = "nandita.ramkrishnan@gmail.com"
 ACCENT, GRAY, INK = "#257de0", "#b0b7c0", "#191919"
