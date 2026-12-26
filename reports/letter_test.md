@@ -140,3 +140,68 @@ The test script is [app/test_real_letters.py](../app/test_real_letters.py). The 
 ## Google's limit
 
 On 25 December, the limit came after 20 calls that day. On 24 December, it came after 20 test calls and at least one on the website. This looks like a limit of about 20 calls a day, but we have not confirmed it. If so, the website's old limit of 30 letters a day was too high, so we lowered it to 10. Each letter can use two calls.
+
+---
+
+# A third test: a faster AI model
+
+**We kept the live button and changed the model.** The new model wrote 9 of 10 letters in time, and all 9 gave the right reasons. These letters are not part of the 25.
+
+## Why we tested again (26 December 2026)
+
+The live button failed all 4 times we tried it online. The app log showed a `TimeoutError`: no answer within 25 seconds.
+
+We chose `gemini-3.5-flash-lite`. Google's guide to [choosing a model](https://ai.google.dev/gemini-api/docs/choosing-a-model) lists its speed as "Fastest", and the old model's as "Fast". It is a stable model, it is on the free tier, and Google has announced no shutdown date.
+
+## The rule, fixed before the test
+
+- **Keep the button** if at least 8 of 10 letters arrive in time, and every letter that arrives gives the right reasons.
+- **Otherwise remove it.**
+
+## Results
+
+We used the first 10 applicants from the first test, with one call each and no second tries. Only the model changed: the prompt, the checker and the 25-second limit are the ones on the website.
+
+| | |
+|---|---|
+| Calls to Google | 10 |
+| Letters that arrived in time | **9 of 10** |
+| Letters with the right reasons | **9 of 9** |
+| Wrong, missing or extra reasons | 0 |
+| Passed the checker | 9 of 9 |
+| Calls that gave no letter | 1 (applicant 8: Google was busy, error 503) |
+| Time for a letter | 2.2 to 3.1 seconds, middle 2.4 |
+
+Claude read all 9 letters and compared each with the real reasons. No person has reviewed them yet.
+
+- **The letters are plainer.** They copy our reasons almost word for word. That keeps them accurate, but they sound less warm. Two of them give no thanks and no apology.
+- **None** says "at this time" or "carefully reviewed", or hints at a later yes.
+
+One example (applicant 5). Real reasons: credit score, recent credit checks, loan reason.
+
+> Dear Applicant,
+>
+> We are sorry to share that we cannot approve your loan.
+>
+> Here are the reasons for this decision:
+> Your credit score is lower than we would like.
+> There are recent credit checks on your record.
+> In the past, loans for this purpose were paid back less often.
+>
+> Sample Lender
+
+## Which model wrote which letters
+
+| Letters | Model |
+|---|---|
+| The 25 letters in the first test | `gemini-helium` |
+| The 3 letters after the wording change, including the saved letter on the website | `gemini-helium` |
+| The 9 letters in this test | `gemini-3.5-flash-lite` |
+| New letters on the website from 26 December 2026 | `gemini-3.5-flash-lite` |
+
+## Limits
+
+- **This test ran on a Mac, not on the live website.** The old model failed more often online than on the Mac, so the live button still needs to be tried.
+- **Ten calls on one day is a small test.** Google can still be busy. Then the website shows the saved letter or a labelled template.
+
+The test script is [app/test_light_model.py](../app/test_light_model.py).

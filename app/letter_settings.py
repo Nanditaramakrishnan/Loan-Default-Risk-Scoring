@@ -1,8 +1,9 @@
 """Every setting for the decline letter, in one place."""
 
-# From Google's docs, December 2026: current, on the free tier, and suggested for everyday tasks.
-# https://ai.google.dev/gemini-api/docs/pricing
-MODEL = "gemini-helium"
+# From Google's docs, December 2026: current, on the free tier, and the fastest of its general models.
+# https://ai.google.dev/gemini-api/docs/choosing-a-model
+# "gemini-helium" was used before. It was often too slow: see reports/letter_test.md
+MODEL = "gemini-3.5-flash-lite"
 THINKING = "low"        # a short letter needs little thinking
 MAX_TOKENS = 2000       # includes the model's thinking
 TIMEOUT_SECONDS = 25    # the longest a visitor waits, for all tries together

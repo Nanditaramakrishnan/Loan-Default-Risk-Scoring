@@ -12,7 +12,7 @@ If the site is asleep, click the button to wake it. It takes about a minute.
 - **Make your own rule.** Move a slider to choose how strict to be, and watch the people and the profit change.
 - **Test your rule.** Lock it, then see how it does on real loans from the next year.
 
-**What the AI does:** it only writes the decline letter. It never makes the decision, which comes from the scorecard. In [a test of 25 letters](reports/letter_test.md), all 25 gave the right reasons. But 13 of 38 calls to the AI gave no letter, so visitors see a saved letter first.
+**What the AI does:** it only writes the decline letter. It never makes the decision, which comes from the scorecard. In [a test of 25 letters](reports/letter_test.md), all 25 gave the right reasons, but 13 of 38 calls to the AI gave no letter. So I switched to a faster model. In a test of 10 calls it wrote 9 letters, all with the right reasons, in about 3 seconds or less. Visitors still see a saved letter first, in case the AI is busy.
 
 **Which loans should a lender approve, and at what price?** I built a simple points-based scorecard and an approval rule on real Lending Club data, then tested the rule once on loans from a later year.
 
