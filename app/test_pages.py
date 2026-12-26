@@ -1,4 +1,6 @@
 """Open every page and click around, without a browser.  Run:  python app/test_pages.py"""
+import contextlib
+import io
 import json
 import re
 import time
@@ -272,6 +274,33 @@ for seconds, answer in [(60, GOOD_LETTER), (1.5, BAD_LETTER)]:
     assert 1.9 < time.monotonic() - start < 3.5 and not page.exception
     assert shows(page, BUSY) and shows(page, SAVED_LABEL) and not shows(page, TEMPLATE_LABEL)
 limits.TIMEOUT_SECONDS = real_limit
+
+# A failed call writes one line in the log: the kind of error and its code, never the message, which could hold the key
+class BusyError(Exception):
+    status_code = 503
+
+
+class OddError(Exception):
+    code = "test-key-not-real"  # a code that is not a number is never written
+
+
+def log_of(stand_in, seconds=5):
+    letter.ask_ai, log = stand_in, io.StringIO()
+    with contextlib.redirect_stdout(log):
+        letter.ask_in_time("test-key-not-real", REASONS, (), seconds)
+    return log.getvalue()
+
+
+def failing(error):
+    def stand_in(*details):
+        raise error
+    return stand_in
+
+
+for error, line in [(BusyError("test-key-not-real"), "BusyError, code 503"), (OddError("secret"), "OddError, code none")]:
+    assert log_of(failing(error)) == f"LETTER CALL FAILED: {line}\n"
+assert log_of(slow(3, GOOD_LETTER), seconds=0.2) == "LETTER CALL FAILED: TimeoutError, code none\n"
+assert log_of(slow(0, GOOD_LETTER)) == ""  # nothing is written when the call works
 
 # A changed client: no saved letter, and a template that is never called an AI letter
 page, calls = write_with([GOOD_LETTER], clicks=0, client=CHANGED)

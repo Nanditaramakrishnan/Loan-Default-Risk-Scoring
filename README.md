@@ -1,4 +1,4 @@
-# Credit Decision Toolkit
+# Loan Rule Lab: Credit Risk Analytics
 
 **[Try the live website: Loan Rule Lab](https://loan-rule-lab.streamlit.app/)**
 
@@ -46,7 +46,7 @@ Totals are rounded, so differences may be off by $0.01M.
 
 **Three numbers are my assumptions, not facts from the data:** the 5% yearly cost of money, 50 files a day, and $50 per file reviewed. The first one matters a lot: at 7% a year, every plan lost money in 2015. Even so, my rule beat approving everyone in 2015 at 3%, 5% and 7%.
 
-> **Status:** stages 1 to 3 are finished: stage 1 (data, analysis, scorecard), stage 2 (lending decisions) and stage 3 (Tableau dashboard).
+> **Status:** the [website](https://loan-rule-lab.streamlit.app/) is live, and stages 1 to 3 are finished: stage 1 (data, analysis, scorecard), stage 2 (lending decisions) and stage 3 (Tableau dashboard).
 
 ## What else I found
 
@@ -84,7 +84,20 @@ These are not built yet:
 - **A recession stress test:** what happens to profit if many more loans go bad?
 - **A counteroffer:** could a declined person be offered a smaller loan instead?
 
-## Run it yourself
+## Run the website
+
+You do not need the Lending Club data for this. I tested it with Python 3.13. From the main project folder:
+
+```bash
+python3 -m venv app/.venv
+source app/.venv/bin/activate
+pip install -r app/requirements.txt
+streamlit run app/streamlit_app.py
+```
+
+It opens at http://localhost:8501. Everything works without an AI key, except that new letters come from a template or the saved letter. To get live AI letters, put your own Gemini key in `app/.streamlit/secrets.toml` as `GEMINI_API_KEY = "your key"`. Git ignores that file.
+
+## Run the analysis
 
 You need Python 3.12 or newer, and a free Kaggle account for the data.
 
@@ -128,9 +141,8 @@ You need Python 3.12 or newer, and a free Kaggle account for the data.
 | `sql/` | Data checks, cleaning rules and analysis, numbered in order |
 | `src/` | Python scripts. Every setting is in `model_settings.py` |
 | `app/` | The live website, built with Streamlit. It uses only small totals, never single loans |
-| `reports/` | [Data quality](reports/data_quality.md), [loan rules](reports/loan_rules.md), [column guide](reports/column_guide.md), [exploration](reports/exploration.md), [model](reports/model_report.md), [money per loan](reports/money_per_loan.md), [approval line](reports/approval_line.md), [review group](reports/review_group.md), [final test](reports/final_test.md) and [pricing](reports/pricing_check.md) reports, plus charts |
+| `reports/` | [Data quality](reports/data_quality.md), [loan rules](reports/loan_rules.md), [column guide](reports/column_guide.md), [exploration](reports/exploration.md), [model](reports/model_report.md), [money per loan](reports/money_per_loan.md), [approval line](reports/approval_line.md), [review group](reports/review_group.md), [final test](reports/final_test.md), [pricing](reports/pricing_check.md) and [AI letter test](reports/letter_test.md) reports, plus charts |
 | `dashboard/` | The [answer key](dashboard/answer_key.md) for checking the dashboard. The export script also saves its two small data files here, which are never committed |
 | `data/` | The raw files and database. Never committed |
-| `notebooks/` | Empty for now |
 
 This repository began as an undergraduate project on a different dataset. That version is still in the Git history.

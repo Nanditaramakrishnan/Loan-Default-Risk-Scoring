@@ -53,6 +53,12 @@ def ask_ai(key, reasons, problems=()):
     return (answer.output_text or "").strip()
 
 
+def log_failure(error):
+    """Write one line in the app log: only the kind of error and its code. Never the message, which could hold the key."""
+    code = getattr(error, "status_code", None) or getattr(error, "code", None)
+    print(f"LETTER CALL FAILED: {type(error).__name__}, code {code if isinstance(code, int) else 'none'}", flush=True)
+
+
 def ask_in_time(key, reasons, problems, seconds):
     """Ask the AI, but never wait longer than this. Returns None if it failed or took too long.
 
@@ -63,14 +69,18 @@ def ask_in_time(key, reasons, problems, seconds):
     def ask():
         try:
             answers.put(ask_ai(key, reasons, problems))
-        except Exception:  # any failure means "unavailable". The error is not shown or logged, to protect the key.
-            answers.put(None)
+        except Exception as error:  # any failure means "unavailable"
+            answers.put(error)
 
     Thread(target=ask, daemon=True).start()
     try:
-        return answers.get(timeout=max(seconds, 0))
+        answer = answers.get(timeout=max(seconds, 0))
     except Empty:
+        answer = TimeoutError()  # we stopped waiting
+    if isinstance(answer, Exception):
+        log_failure(answer)
         return None
+    return answer
 
 
 def template(reasons):

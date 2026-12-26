@@ -23,9 +23,14 @@ PAUSE, LONG_PAUSE = 12, 60     # seconds between calls, and after a call that ga
 
 
 def main():
-    old = json.loads((FOLDER / "reasons.json").read_text())
+    FOLDER.mkdir(parents=True, exist_ok=True)
     people = {"Client 3": ["fico_range_low", "inq_last_6mths", "purpose"]}
-    people.update({f"Applicant {number}": old[number - 1] for number in APPLICANTS})
+    if (FOLDER / "reasons.json").exists():
+        old = json.loads((FOLDER / "reasons.json").read_text())
+        people.update({f"Applicant {number}": old[number - 1] for number in APPLICANTS})
+    else:
+        print("SKIPPED the four applicants: outputs/letter_test/reasons.json is missing. It is not on GitHub.\n"
+              "To make it, run src/pick_letter_applicants.py, which needs the loan data. Testing only Client 3.")
     saved = json.loads(FILE.read_text()) if FILE.exists() else {"calls": [], "letters": {}}
     real_ask, failure = letter.ask_ai, []
 
