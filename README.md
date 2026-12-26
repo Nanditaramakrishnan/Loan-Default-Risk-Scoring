@@ -55,6 +55,8 @@ I checked 2.26 million loans with SQL and studied the 673,314 that could be judg
 - **Some borrowers pay too little for their risk.** Two groups stood out in 2013-2014 and lost a lot in 2015: grade F borrowers combining debts, and grade E borrowers whose debt payments take 20% to 29% of income. ([Pricing check](reports/pricing_check.md))
 - **The same grade is riskier on a longer loan.** In 2013, 15.30% of grade C loans went bad over 36 months and 21.61% over 60 months. Overall, though, 60-month loans from 2010-2013 charged enough to cover their extra risk.
 - **Income shows risk that the grade misses.** Within the same grade, people earning under $50k went bad more often than those earning $100k or more. ([Exploration](reports/exploration.md))
+- **The clear warning about 2015 came too late.** It came in January 2016, after every 2015 loan had been made. ([Early warning](reports/early_warning.md))
+- **So a lender should watch late payments every month,** instead of waiting for loans to be marked bad. This is my conclusion, not something the data proves.
 
 ## Did a model beat Lending Club's grade?
 
@@ -132,6 +134,8 @@ You need Python 3.12 or newer, and a free Kaggle account for the data.
    python src/pricing_check.py
    python src/run_sql.py sql/07_recoveries_check.sql
    python src/export_for_tableau.py                   # stage 3: small files for the dashboard
+   python src/run_sql.py sql/08_early_warning.sql     # early warning check
+   python src/early_warning_chart.py
    ```
 
 ## Folder guide
@@ -141,7 +145,7 @@ You need Python 3.12 or newer, and a free Kaggle account for the data.
 | `sql/` | Data checks, cleaning rules and analysis, numbered in order |
 | `src/` | Python scripts. Every setting is in `model_settings.py` |
 | `app/` | The live website, built with Streamlit. It uses only small totals, never single loans |
-| `reports/` | [Data quality](reports/data_quality.md), [loan rules](reports/loan_rules.md), [column guide](reports/column_guide.md), [exploration](reports/exploration.md), [model](reports/model_report.md), [money per loan](reports/money_per_loan.md), [approval line](reports/approval_line.md), [review group](reports/review_group.md), [final test](reports/final_test.md), [pricing](reports/pricing_check.md) and [AI letter test](reports/letter_test.md) reports, plus charts |
+| `reports/` | [Data quality](reports/data_quality.md), [loan rules](reports/loan_rules.md), [column guide](reports/column_guide.md), [exploration](reports/exploration.md), [model](reports/model_report.md), [money per loan](reports/money_per_loan.md), [approval line](reports/approval_line.md), [review group](reports/review_group.md), [final test](reports/final_test.md), [pricing](reports/pricing_check.md), [early warning](reports/early_warning.md) and [AI letter test](reports/letter_test.md) reports, plus charts |
 | `dashboard/` | The [answer key](dashboard/answer_key.md) for checking the dashboard. The export script also saves its two small data files here, which are never committed |
 | `data/` | The raw files and database. Never committed |
 
